@@ -1,0 +1,100 @@
+{
+  "generated_at": "2026-12-01T07:47:02.062876Z",
+  "files": [
+    {
+      "path": "data/training_logs/ait/hdfs_anomaly_label.csv",
+      "bytes": 18637554,
+      "sha256": "1c711ed6c8848fc3243fb4d092f172f31d128c8a6ec7f26ebba72ab931885ed8"
+    },
+    {
+      "path": "data/training_logs/ait_LICENSE",
+      "bytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "path": "data/training_logs/ait_README.md",
+      "bytes": 20894,
+      "sha256": "0501bd8d0df1c7f3da2589882408ba737a22343d6f9d9ea003c3aef153872dab"
+    },
+    {
+      "path": "data/training_logs/loghub2k/Apache.csv",
+      "bytes": 256804,
+      "sha256": "cf14ee33db62dd6c9ef2a8c53746a9805ab94fdafb12728067d18d1e706142a5"
+    },
+    {
+      "path": "data/training_logs/loghub2k/BGL.csv",
+      "bytes": 422732,
+      "sha256": "4fc16cd4c0be63e94126e62656d5f4d653dc893ad1d774534cee8d30c419712c"
+    },
+    {
+      "path": "data/training_logs/loghub2k/HDFS.csv",
+      "bytes": 396841,
+      "sha256": "509f684dd67df0c6088d4ab6ee853b4692635149bb92805c73779b6bcf9cab7f"
+    },
+    {
+      "path": "data/training_logs/loghub2k/HPC.csv",
+      "bytes": 215412,
+      "sha256": "9ec54444c96ec050b4da64ca9b57db87c5d023262500451d5f54730e955486cf"
+    },
+    {
+      "path": "data/training_logs/loghub2k/Hadoop.csv",
+      "bytes": 523854,
+      "sha256": "e0ed6dd6ca732d65f479b7a5184f7f3545a3fadb0e516db5ecdf8c770c7f059b"
+    },
+    {
+      "path": "data/training_logs/loghub2k/HealthApp.csv",
+      "bytes": 280942,
+      "sha256": "7286b39d78df76a78fbeb0e7a34a90960fec13adaa52cb3287227dbd8b0b8581"
+    },
+    {
+      "path": "data/training_logs/loghub2k/Linux.csv",
+      "bytes": 330629,
+      "sha256": "fcfbc63a1f280a45199448642211ee81adab65e7901521fdbb185ebed1ba692c"
+    },
+    {
+      "path": "data/training_logs/loghub2k/Mac.csv",
+      "bytes": 493251,
+      "sha256": "79d304a41ec046056b2e715853ece182441111a835ce7c345323492d90587487"
+    },
+    {
+      "path": "data/training_logs/loghub2k/OpenSSH.csv",
+      "bytes": 355666,
+      "sha256": "c2d0f5f538125fed320486fed4f7256ce84ecf0d1174f93cbc2cdb1e5a4c183d"
+    },
+    {
+      "path": "data/training_logs/loghub2k/OpenStack.csv",
+      "bytes": 712870,
+      "sha256": "121c9211cff977f6f35c496c23b485cdeae34a9bf391173eaafa0b9acbf2f4b4"
+    },
+    {
+      "path": "data/training_logs/loghub2k/Proxifier.csv",
+      "bytes": 335688,
+      "sha256": "1c7fe4e59ec97dcbf468ce1f1db38dc52739e9627f79b096089fc2505b9f6e5c"
+    },
+    {
+      "path": "data/training_logs/loghub2k/Spark.csv",
+      "bytes": 301193,
+      "sha256": "793cb5a1c23b1fab03e3d7b09d0d2f61995d736c63b92ae194599f20f426fb5f"
+    },
+    {
+      "path": "data/training_logs/loghub2k/Thunderbird.csv",
+      "bytes": 436860,
+      "sha256": "3458f9d5b04d7e0f1f1e4677a71291008dd7e92c5c9e78c90b733dfdb1c97231"
+    },
+    {
+      "path": "data/training_logs/loghub2k/Zookeeper.csv",
+      "bytes": 369645,
+      "sha256": "099a7a6d941846f958fe5287ff14968d9fa874f09c7d133a0aae29200dc34d61"
+    },
+    {
+      "path": "data/training_logs/loghub_LICENSE.txt",
+      "bytes": 776,
+      "sha256": "79048d5a0ce9ee78072f020271823e0d8153a181106a9cba0c4ebfaaad0aa399"
+    },
+    {
+      "path": "data/training_logs/loghub_README.md",
+      "bytes": 6697,
+      "sha256": "f4a4c4423a0671d71a0093dab9f08b61d7b70696f7c97f92ddaa3c846f191bfb"
+    }
+  ]
+}

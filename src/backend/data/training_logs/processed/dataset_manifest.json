@@ -1,0 +1,152 @@
+{
+  "generated_at": "2026-12-01T08:36:57.352987+00:00",
+  "raw_sources": [
+    {
+      "name": "loghub2k/Apache.csv",
+      "sha256": "cf14ee33db62dd6c9ef2a8c53746a9805ab94fdafb12728067d18d1e706142a5",
+      "bytes": 256804,
+      "kind": "loghub2k"
+    },
+    {
+      "name": "loghub2k/BGL.csv",
+      "sha256": "4fc16cd4c0be63e94126e62656d5f4d653dc893ad1d774534cee8d30c419712c",
+      "bytes": 422732,
+      "kind": "loghub2k"
+    },
+    {
+      "name": "loghub2k/HDFS.csv",
+      "sha256": "509f684dd67df0c6088d4ab6ee853b4692635149bb92805c73779b6bcf9cab7f",
+      "bytes": 396841,
+      "kind": "loghub2k"
+    },
+    {
+      "name": "loghub2k/HPC.csv",
+      "sha256": "9ec54444c96ec050b4da64ca9b57db87c5d023262500451d5f54730e955486cf",
+      "bytes": 215412,
+      "kind": "loghub2k"
+    },
+    {
+      "name": "loghub2k/Hadoop.csv",
+      "sha256": "e0ed6dd6ca732d65f479b7a5184f7f3545a3fadb0e516db5ecdf8c770c7f059b",
+      "bytes": 523854,
+      "kind": "loghub2k"
+    },
+    {
+      "name": "loghub2k/HealthApp.csv",
+      "sha256": "7286b39d78df76a78fbeb0e7a34a90960fec13adaa52cb3287227dbd8b0b8581",
+      "bytes": 280942,
+      "kind": "loghub2k"
+    },
+    {
+      "name": "loghub2k/Linux.csv",
+      "sha256": "fcfbc63a1f280a45199448642211ee81adab65e7901521fdbb185ebed1ba692c",
+      "bytes": 330629,
+      "kind": "loghub2k"
+    },
+    {
+      "name": "loghub2k/Mac.csv",
+      "sha256": "79d304a41ec046056b2e715853ece182441111a835ce7c345323492d90587487",
+      "bytes": 493251,
+      "kind": "loghub2k"
+    },
+    {
+      "name": "loghub2k/OpenSSH.csv",
+      "sha256": "c2d0f5f538125fed320486fed4f7256ce84ecf0d1174f93cbc2cdb1e5a4c183d",
+      "bytes": 355666,
+      "kind": "loghub2k"
+    },
+    {
+      "name": "loghub2k/OpenStack.csv",
+      "sha256": "121c9211cff977f6f35c496c23b485cdeae34a9bf391173eaafa0b9acbf2f4b4",
+      "bytes": 712870,
+      "kind": "loghub2k"
+    },
+    {
+      "name": "loghub2k/Proxifier.csv",
+      "sha256": "1c7fe4e59ec97dcbf468ce1f1db38dc52739e9627f79b096089fc2505b9f6e5c",
+      "bytes": 335688,
+      "kind": "loghub2k"
+    },
+    {
+      "name": "loghub2k/Spark.csv",
+      "sha256": "793cb5a1c23b1fab03e3d7b09d0d2f61995d736c63b92ae194599f20f426fb5f",
+      "bytes": 301193,
+      "kind": "loghub2k"
+    },
+    {
+      "name": "loghub2k/Thunderbird.csv",
+      "sha256": "3458f9d5b04d7e0f1f1e4677a71291008dd7e92c5c9e78c90b733dfdb1c97231",
+      "bytes": 436860,
+      "kind": "loghub2k"
+    },
+    {
+      "name": "loghub2k/Zookeeper.csv",
+      "sha256": "099a7a6d941846f958fe5287ff14968d9fa874f09c7d133a0aae29200dc34d61",
+      "bytes": 369645,
+      "kind": "loghub2k"
+    },
+    {
+      "name": "ait/hdfs_anomaly_label.csv",
+      "sha256": "1c711ed6c8848fc3243fb4d092f172f31d128c8a6ec7f26ebba72ab931885ed8",
+      "bytes": 18637554,
+      "kind": "ait_label"
+    },
+    {
+      "name": "sample_data/scenario_1/auth_log.csv",
+      "sha256": "091b6065cf14ffc3074c3e2238569f6403b451600541aa35945e77d08f05d053",
+      "bytes": 3614,
+      "kind": "sample_data"
+    },
+    {
+      "name": "sample_data/scenario_1/firewall.json",
+      "sha256": "414e275e54ef7112284065bd31120ad2e2bead9b3ae6b3b83273b7d6de64530d",
+      "bytes": 2566,
+      "kind": "sample_data"
+    },
+    {
+      "name": "sample_data/scenario_2/web_access.csv",
+      "sha256": "2a3a20b64cb5b10dd763be915da857a943e363583a955418961414419a629d21",
+      "bytes": 3431,
+      "kind": "sample_data"
+    },
+    {
+      "name": "sample_data/scenario_3/app_events.json",
+      "sha256": "b1658eeb4f933e5476fb16cd27d4e7d34acf04f29a2302ae52d490318bc59c85",
+      "bytes": 2670,
+      "kind": "sample_data"
+    },
+    {
+      "name": "sample_data/scenario_3/firewall_events.csv",
+      "sha256": "feb2d55b27d833a38dabba1b55f9aaa6d74b982b1404b20a1cd5a5e6b6a11889",
+      "bytes": 1549,
+      "kind": "sample_data"
+    },
+    {
+      "name": "sample_data/scenario_3/linux_auth.log",
+      "sha256": "302faf188b2d74a4182f40d23adf7f60566b0ae4b2818249713133066b411a8a",
+      "bytes": 2720,
+      "kind": "sample_data"
+    }
+  ],
+  "processed_file": "data/training_logs/processed/hybrid_training_dataset.csv",
+  "processed_sha256": "6e5c9e74690512700711c19f4b53b2ea7dcf8902100d5a0a7d0fb3bfe824ce74",
+  "rows": 14221,
+  "category_counts": {
+    "AUTHENTICATION_SUCCESS": 17,
+    "AUTHENTICATION_FAILURE": 773,
+    "ACCESS_DENIED": 66,
+    "SUSPICIOUS_REQUEST": 328,
+    "WEB_RECONNAISSANCE": 5,
+    "APPLICATION_ERROR": 434,
+    "CONFIGURATION_ACCESS": 13,
+    "PRIVILEGE_RELATED": 7,
+    "NETWORK_RELATED": 6118,
+    "UNKNOWN_NEEDS_INVESTIGATION": 6460
+  },
+  "notes": [
+    "Raw files not modified.",
+    "Sample_data labels use field-aware mapping where available; others weak-rule labeled.",
+    "LogHub explicit labels used where present (BGL/Thunderbird/HDFS block labels).",
+    "Anomaly=1 is training indicator, not confirmed attack ground truth."
+  ]
+}
