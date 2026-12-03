@@ -7,13 +7,11 @@ import {
   AlertTriangle,
   FileText,
   Upload,
-  Play,
   Download,
   HardDrive,
   ShieldCheck,
   Search,
   Code,
-  Archive,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { investigationsApi, evidenceApi, getBackendRootUrl } from '../services/api';
@@ -52,7 +50,6 @@ export const InvestigationDetail: React.FC = () => {
   const [processingSummary, setProcessingSummary] = useState<ProcessingSummary | null>(null);
 
   const [loading, setLoading] = useState(true);
-  const [analyzing, setAnalyzing] = useState(false);
   const [generatingReport, setGeneratingReport] = useState<string | null>(null);
   const [verifyingEvidenceId, setVerifyingEvidenceId] = useState<string | null>(null);
 
@@ -127,21 +124,6 @@ export const InvestigationDetail: React.FC = () => {
     }
   }, [activeTab, loadEvents]);
 
-  const handleRunAnalysis = async () => {
-    if (!id) return;
-    try {
-      setAnalyzing(true);
-      const res = await investigationsApi.analyze(id);
-      toast.success(res.data?.message || 'Correlation engine finished analysis');
-      const alertsRes = await investigationsApi.getAlerts(id);
-      setAlertsList(Array.isArray(alertsRes.data) ? alertsRes.data : []);
-    } catch {
-      toast.error('Detection analysis failed');
-    } finally {
-      setAnalyzing(false);
-    }
-  };
-
   const handleVerifyEvidence = async (evidenceId: string) => {
     try {
       setVerifyingEvidenceId(evidenceId);
@@ -173,17 +155,6 @@ export const InvestigationDetail: React.FC = () => {
       toast.error(`Failed to generate ${format} report`);
     } finally {
       setGeneratingReport(null);
-    }
-  };
-
-  const handleArchive = async () => {
-    if (!id) return;
-    try {
-      await investigationsApi.archive(id);
-      toast.success('Investigation archived');
-      loadInvestigationData();
-    } catch {
-      toast.error('Failed to archive investigation');
     }
   };
 
@@ -224,34 +195,9 @@ export const InvestigationDetail: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Upload className="w-4 h-4" />}
-            onClick={() => navigate(`/ingestion?investigation_id=${investigation.id}`)}
-          >
-            Add Evidence
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            loading={analyzing}
-            icon={<Play className="w-4 h-4 text-sky-400" />}
-            onClick={handleRunAnalysis}
-          >
-            Run Threat Analysis
-          </Button>
-          {investigation.status !== 'ARCHIVED' && (
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<Archive className="w-4 h-4" />}
-              onClick={handleArchive}
-            >
-              Archive
-            </Button>
-          )}
+        <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-slate-500">
+          <ShieldCheck className="w-4 h-4 text-emerald-500" />
+          Detections refresh automatically after ingestion
         </div>
       </div>
 
@@ -580,8 +526,11 @@ export const InvestigationDetail: React.FC = () => {
                       <TableCell className="font-mono text-xs text-slate-300">
                         {evt.username || '—'}
                       </TableCell>
-                      <TableCell className="text-xs text-slate-300 max-w-sm truncate">
-                        {evt.description}
+                      <TableCell className="text-xs text-slate-300 max-w-sm">
+                        <div className="truncate">{evt.description}</div>
+                        <div className="text-[10px] font-mono text-slate-500 mt-1">
+                          {evt.detection_outcome || 'Normal'} · conf {((evt.ai_confidence ?? 0) * 100).toFixed(0)}% · anom {((evt.anomaly_score ?? 0) * 100).toFixed(0)}%
+                        </div>
                       </TableCell>
                       <TableCell className="text-right">
                         <Button
@@ -632,26 +581,18 @@ export const InvestigationDetail: React.FC = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold font-mono text-slate-300 uppercase">
-              Threat Rule Engine Alerts ({alertsList.length})
+              Model Detection Alerts ({alertsList.length})
             </h3>
-            <Button
-              size="sm"
-              variant="primary"
-              loading={analyzing}
-              icon={<Play className="w-4 h-4" />}
-              onClick={handleRunAnalysis}
-            >
-              Execute Correlation Rules
-            </Button>
+            <span className="text-[11px] font-mono text-slate-500">
+              Explainable ML output
+            </span>
           </div>
 
           {alertsList.length === 0 ? (
             <EmptyState
               icon={<AlertTriangle className="w-8 h-8" />}
               title="No alerts detected"
-              description="Run the automated correlation analysis to evaluate Sigma and threat detection heuristics against this case's log telemetry."
-              actionLabel="Run Threat Analysis"
-              onAction={handleRunAnalysis}
+              description="The trained detection model scores every ingested artifact automatically. Add more evidence to expand detection coverage."
             />
           ) : (
             <div className="space-y-3">
@@ -668,7 +609,7 @@ export const InvestigationDetail: React.FC = () => {
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <h4 className="font-semibold text-slate-100 text-sm">
-                            {alert.rule_name}
+                            {alert.detector_name}
                           </h4>
                           <Badge variant={alert.severity} size="sm" label={alert.severity} />
                           <Badge variant="DEFAULT" size="sm" label={alert.alert_type} />
@@ -697,7 +638,7 @@ export const InvestigationDetail: React.FC = () => {
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500 uppercase">Correlated Events: </span>
+                      <span className="text-slate-500 uppercase">Supporting Events: </span>
                       <span className="text-yellow-400">{alert.event_ids?.length ?? 0}</span>
                     </div>
                   </div>

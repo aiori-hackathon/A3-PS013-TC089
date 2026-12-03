@@ -72,6 +72,11 @@ export interface Event {
   timestamp_status: string;
   event_type: string;
   event_category: string;
+  ai_category?: string | null;
+  ai_confidence?: number | null;
+  anomaly_score?: number | null;
+  detection_outcome?: string | null;
+  detection_explanation?: string | null;
   username?: string;
   source_ip?: string;
   dest_ip?: string;
@@ -95,7 +100,7 @@ export interface IntegrityVerification {
 export interface DetectionAlert {
   id: string;
   investigation_id: string;
-  rule_name: string;
+  detector_name: string;
   severity: 'INFO' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   explanation: string;
   event_ids: string[];
@@ -221,4 +226,100 @@ export interface TriageComparisonData {
   manual_is_estimated?: boolean;
   vigilance_is_estimated?: boolean;
   estimation_method?: string;
+}
+
+export interface LiveSource {
+  id: string;
+  investigation_id: string;
+  name: string;
+  source_path: string;
+  mode: 'TAIL' | 'REPLAY';
+  format_hint?: string | null;
+  poll_seconds: number;
+  batch_lines: number;
+  status: string;
+  offset: number;
+  replay_index: number;
+  batches_sealed: number;
+  events_ingested: number;
+  last_error?: string | null;
+  last_seen_at?: string | null;
+  created_at: string;
+}
+
+export interface LiveWorkerStatus {
+  running: boolean;
+  active_sources: number;
+  poll_seconds: number;
+  source_root: string;
+}
+
+export interface AIModelStatus {
+  enabled: boolean;
+  ready: boolean;
+  model: string;
+  training_samples: number;
+  categories: string[];
+  override_enabled: boolean;
+  min_confidence: number;
+  detector_ready: boolean;
+  detector_model: string;
+  detector_threshold: number;
+  detector_training_samples: number;
+  detector_metrics: Record<string, number>;
+  error?: string | null;
+}
+
+export interface AIAnomaly {
+  source_ip: string;
+  event_count: number;
+  critical_events: number;
+  failed_events: number;
+  anomaly_score: number;
+  reason: string;
+}
+
+export interface AIInsights {
+  investigation_id: string;
+  available: boolean;
+  model: string;
+  analyzed_events: number;
+  suggested_categories: Array<{ category: string; count: number }>;
+  anomalies: AIAnomaly[];
+  summary: string;
+}
+
+export interface AssistantCitation {
+  label: string;
+  id?: string | null;
+  href?: string | null;
+}
+
+export interface AssistantQuery {
+  investigation_id: string;
+  question: string;
+}
+
+export interface AssistantResponse {
+  answer: string;
+  provider: string;
+  grounded: boolean;
+  citations: AssistantCitation[];
+  context_summary: string;
+}
+
+export interface AssistantStatus {
+  provider: string;
+  ollama_enabled: boolean;
+  ollama_model?: string | null;
+  ollama_available: boolean;
+}
+
+export interface IntegrityChainResult {
+  investigation_id: string;
+  verified: boolean;
+  record_count: number;
+  head_hash: string;
+  broken_at_sequence?: number | null;
+  evidence_mismatches: string[];
 }

@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VIGILANCE - Q&amp;A and Evaluation Playbook</title>
+<style>
+  @page { size: A4; margin: 15mm 13mm 14mm 13mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.1pt; line-height: 1.45; color: #1e293b; margin: 0; }
+  h1 { font-size: 17pt; color: #0f172a; border-bottom: 3px solid #2563eb; padding-bottom: 4px; margin: 0 0 9px; }
+  h2 { font-size: 12.5pt; color: #1d4ed8; margin: 13px 0 4px; }
+  h3 { font-size: 10.8pt; color: #0f172a; margin: 9px 0 3px; }
+  p { margin: 4px 0; }
+  ul, ol { margin: 4px 0 6px 18px; padding: 0; }
+  li { margin: 2px 0; }
+  .section { page-break-before: always; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 8.5pt; }
+  th { background: #1e3a8a; color: #fff; text-align: left; padding: 4px 5px; font-weight: bold; }
+  td { border: 1px solid #cbd5e1; padding: 4px 5px; vertical-align: top; overflow-wrap: anywhere; }
+  td code { overflow-wrap: anywhere; }
+  tr:nth-child(even) td { background: #f1f5f9; }
+  tr { page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  code, .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8.2pt; background: #eef2ff; padding: 0 2px; border-radius: 2px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 8px 10px; border-radius: 5px; font-size: 7.9pt; white-space: pre-wrap; line-height: 1.35; }
+  .callout { background: #eff6ff; border-left: 4px solid #2563eb; padding: 7px 10px; margin: 8px 0; page-break-inside: avoid; }
+  .warn { background: #fff7ed; border-left: 4px solid #ea580c; }
+  .good { background: #ecfdf5; border-left: 4px solid #059669; }
+  .tag { display: inline-block; padding: 1px 6px; border-radius: 9px; color: #fff; font-size: 7.4pt; font-weight: bold; letter-spacing: .3px; }
+  .crit { background: #b91c1c; } .high { background: #dc2626; } .med { background: #d97706; }
+  .low { background: #0284c7; } .info { background: #475569; } .dbg { background: #64748b; }
+  .flow { display: flex; align-items: stretch; gap: 5px; flex-wrap: wrap; margin: 8px 0; }
+  .node { flex: 1; min-width: 100px; background: #eff6ff; border: 1px solid #93c5fd; border-radius: 6px; padding: 6px; text-align: center; font-size: 8.2pt; page-break-inside: avoid; }
+  .node b { display: block; color: #1e3a8a; font-size: 8.8pt; }
+  .node.g { background: #ecfdf5; border-color: #6ee7b7; } .node.g b { color: #065f46; }
+  .node.o { background: #fff7ed; border-color: #fdba74; } .node.o b { color: #9a3412; }
+  .node.p { background: #f5f3ff; border-color: #c4b5fd; } .node.p b { color: #5b21b6; }
+  .arrow { align-self: center; color: #2563eb; font-weight: bold; font-size: 13pt; }
+  .grid2 { display: flex; gap: 10px; }
+  .grid2 > div { flex: 1; }
+  .q { font-weight: bold; color: #0f172a; margin-top: 10px; font-size: 10.4pt; }
+  .a { margin: 2px 0 7px 0; }
+  .small { font-size: 8.4pt; color: #475569; }
+  .cover { text-align: center; padding-top: 55mm; }
+  .cover .kicker { color: #2563eb; font-weight: bold; letter-spacing: 2px; font-size: 10pt; }
+  .cover h1 { font-size: 30pt; border: none; margin: 6px 0; }
+  .cover .sub { font-size: 13pt; color: #475569; margin: 4px 0 22px; }
+  .cover .meta { font-size: 10pt; color: #334155; line-height: 1.8; }
+  .cover .rule { width: 70mm; height: 3px; background: #2563eb; margin: 14px auto; }
+  .toc li { margin: 3px 0; }
+  .pill { display: inline-block; background: #e0e7ff; color: #3730a3; border: 1px solid #a5b4fc; border-radius: 10px; padding: 1px 8px; font-size: 8pt; margin: 2px 3px 2px 0; }
+  .band { background: #0f172a; color: #fff; padding: 3px 8px; border-radius: 4px; display: inline-block; font-size: 8.2pt; }
+  .nowrap { white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<div class="cover">
+  <div class="kicker">AIORI HACKATHON 3 &nbsp;|&nbsp; CYBER SECURITY &nbsp;|&nbsp; PS-013</div>
+  <h1>VIGILANCE</h1>
+  <div class="sub">Incident Timeline and Evidence Collection<br>Q&amp;A and Evaluation Playbook</div>
+  <div class="rule"></div>
+  <div class="meta">
+    <b>Team:</b> A3-PS013-TC089<br>
+    <b>Members:</b> Anay Deshmukh, Rushikesh Chavan<br>
+    <b>Faculty Guide:</b> Dr. Vrushali Waghmare<br>
+    <b>Live Demo:</b> https://vigilance-cz0a.onrender.com/<br>
+    <b>Document purpose:</b> Judge Q&amp;A, scenario answers, detection logic,<br>
+    stack justification, case studies, and demo script.
+  </div>
+  <p class="small" style="margin-top:24mm">Prepared as an evaluation companion to the VIGILANCE platform. All log datasets referenced are synthetic and labelled as such. Public incident examples are illustrative and drawn from widely reported facts.</p>
+</div>
+
+<!-- ============================ TOC ============================ -->
+<div class="section">
+<h1>Contents</h1>
+<ol class="toc">
+  <li>Project Snapshot and Elevator Pitch</li>
+  <li>Core Questions and Answers
+    <ul>
+      <li>Q1 What is an incident timeline and why is it important?</li>
+      <li>Q2 What digital evidence can the system collect?</li>
+      <li>Q3 Why SHA-256, and what does it prove?</li>
+      <li>Q4 System log vs incident report</li>
+      <li>Q5 Which attacks can the system detect?</li>
+    </ul>
+  </li>
+  <li>Scenario-Based Questions and Answers
+    <ul>
+      <li>S1 Log modified after collection</li>
+      <li>S2 Clock mismatch between firewall and server</li>
+      <li>S3 Attacker deletes all server logs</li>
+      <li>S4 Investigator tampers with evidence</li>
+      <li>S5 The investigation platform itself is compromised</li>
+    </ul>
+  </li>
+  <li>Detection Methodology: Severity, Rules, and Code Conditions</li>
+  <li>Attack to Evidence to Report: Reference Table</li>
+  <li>Latest Attack Trends and How They Appear in Logs</li>
+  <li>Financial and UPI/Payment Security Module (Design Extension)</li>
+  <li>Architecture and Stack Justification; Alternatives</li>
+  <li>Why Linux Logs, and Not Microsoft/Windows First?</li>
+  <li>Case Studies</li>
+  <li>USPs and Differentiators</li>
+  <li>Demo Script and Diagrams for PPT</li>
+  <li>Team Contributions</li>
+  <li>Limitations and Roadmap</li>
+  <li>Rapid-Fire Answer Card</li>
+  <li>Complete Technical Dossier
+    <ul>
+      <li>Exact versions, module map, data model, API surface, configuration</li>
+      <li>Performance engineering, test matrix, trade-offs</li>
+    </ul>
+  </li>
+  <li>Extended Judge Q&amp;A Bank (60+ questions)
+    <ul>
+      <li>Problem and value, architecture, forensics, detection, scale, security, curveballs</li>
+    </ul>
+  </li>
+  <li>Numbers to Remember and Claims Discipline</li>
+</ol>
+<div class="callout">
+<b>How to read this document.</b> Section 2 and Section 3 are the direct answers you will be asked. Section 4 and Section 5 are the evidence for those answers. Sections 8 to 12 are the "beyond the problem statement" material that distinguishes the project from a basic log viewer.
+</div>
+</div>
+
+<!-- ============================ 1. SNAPSHOT ============================ -->
+<div class="section">
+<h1>1. Project Snapshot and Elevator Pitch</h1>
+<p><b>Problem.</b> Cybersecurity investigations need logs from many systems. Formats, timezones, and clock settings differ, manual reconstruction is slow, evidence integrity must be provable, and malformed or unsupported records are easily missed.</p>
+<p><b>Solution.</b> VIGILANCE ingests raw logs from multiple sources, seals each file with a SHA-256 baseline, normalizes timestamps to UTC while explicitly recording uncertainty, builds one chronological incident timeline, runs seven correlation rules to produce explainable alerts, and generates a forensic report. It also measures the human triage effort the work would otherwise require.</p>
+
+<h2>1.1 What the system actually does (end to end)</h2>
+<div class="flow">
+  <div class="node"><b>Ingest</b>Upload raw logs<br>streamed, hashed</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node"><b>Seal</b>SHA-256 baseline<br>original preserved</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node"><b>Parse</b>syslog, Apache,<br>CSV, JSON, CEF, LEEF, logfmt</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node"><b>Normalize</b>category, severity,<br>UTC timestamp + status</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node"><b>Timeline</b>one chronological<br>cross-source view</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node o"><b>Analyze</b>7 correlation rules<br>explainable alerts</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node g"><b>Report</b>PDF / CSV / JSON<br>+ triage estimate</div>
+</div>
+
+<h2>1.2 One-line pitch</h2>
+<div class="callout good">
+"VIGILANCE is a lightweight, forensically honest incident-reconstruction platform: it never silently guesses a timestamp, it proves evidence integrity with SHA-256, it correlates logs across systems into one timeline, and it explains every alert with the exact events that triggered it."
+</div>
+
+<h2>1.3 Technology at a glance</h2>
+<table>
+<thead><tr><th style="width:24%">Layer</th><th>Technology</th><th style="width:38%">Why it matters</th></tr></thead><tbody>
+<tr><td>Backend API</td><td>Python 3, FastAPI, Pydantic</td><td>Fast, typed, auto-generated OpenAPI docs for demos and QA</td></tr>
+<tr><td>Persistence</td><td>SQLAlchemy 2, SQLite (WAL)</td><td>Zero-ops for deployment; portable to PostgreSQL</td></tr>
+<tr><td>Ingestion</td><td>Chunked streaming (1 MB), background jobs</td><td>Large logs handled with bounded memory</td></tr>
+<tr><td>Parsing</td><td>Native + generic parsers, parser registry</td><td>Multi-format coverage and easy extension</td></tr>
+<tr><td>Normalization</td><td>dateutil + pytz, explicit status model</td><td>Forensic timestamp honesty and auditability</td></tr>
+<tr><td>Analysis</td><td>Deterministic correlation rule engine</td><td>Explainable, reproducible, no black box</td></tr>
+<tr><td>Reporting</td><td>ReportLab (PDF), CSV, JSON</td><td>Court-style report artifacts</td></tr>
+<tr><td>Frontend</td><td>React 19, TypeScript, Vite, Tailwind, Recharts</td><td>Typed, fast dashboard and timeline UI</td></tr>
+<tr><td>Deployment</td><td>Docker, single service, Render</td><td>Reproducible one-click hosting</td></tr>
+</tbody></table>
+</div>
+
+<!-- ============================ 2. CORE Q&A ============================ -->
+<div class="section">
+<h1>2. Core Questions and Answers</h1>
+
+<div class="q">Q1. What is an incident timeline, and why is it important during a cybersecurity investigation?</div>
+<div class="a">
+<p><b>Short answer.</b> An incident timeline is a single, ordered reconstruction of everything that happened, across every source, anchored to one time base. It converts scattered log lines into an attack story.</p>
+<p><b>Why it matters.</b></p>
+<ul>
+<li><b>Sequence and causality.</b> It shows what happened first: probe, failure, successful login, privilege escalation, data access. Sequence is what turns isolated events into an intrusion.</li>
+<li><b>Scope and dwell time.</b> It reveals how long the attacker was present and which hosts and accounts were touched.</li>
+<li><b>Cross-source truth.</b> Firewall, server, and application logs are aligned into UTC, so an event seen by two systems can be correlated instead of argued about.</li>
+<li><b>Containment and recovery.</b> Investigators can identify the last known-good point and the exact accounts and systems to isolate.</li>
+<li><b>Accountability.</b> A defensible timeline is evidence for legal, regulatory, and audit purposes, and it records uncertainty where it exists.</li>
+</ul>
+<p><b>In VIGILANCE.</b> The timeline builder orders events by <code>normalized_timestamp</code>, keeps the original timestamp and its conversion status, and exposes the result in the Timeline page with filtering and search. Events that cannot be trusted are not silently placed; they are flagged (<code>UNCERTAIN</code>, <code>MISSING</code>, <code>INVALID</code>).</p>
+</div>
+
+<div class="q">Q2. What type of digital evidence can your system collect when a cyberattack happens?</div>
+<div class="a">
+<table>
+<thead><tr><th style="width:26%">Evidence class</th><th>What VIGILANCE captures</th></tr></thead><tbody>
+<tr><td>Original artifacts</td><td>The uploaded raw file is sealed and retained unchanged; it remains downloadable for independent verification.</td></tr>
+<tr><td>Integrity record</td><td>SHA-256 baseline hash, file size, original filename, stored filename, upload time, investigation link.</td></tr>
+<tr><td>Parsed events</td><td>Per-record normalized fields: timestamp (original + UTC), timestamp status, event type, category, severity, username, source/destination IP, description, raw record, parsing status.</td></tr>
+<tr><td>Ingestion assumptions</td><td>Source timezone, reference year for syslog, clock-skew offset, and the explicit status of each conversion.</td></tr>
+<tr><td>Detection findings</td><td>Alerts with rule name, severity, alert type, explanation, bounded event IDs, IPs, usernames, and creation time.</td></tr>
+<tr><td>Audit trail</td><td>Audit log entries for ingestion, analysis, verification, report generation, and other case actions.</td></tr>
+<tr><td>Verification history</td><td>Every integrity check result (MATCH / MISMATCH / ERROR) with original and recalculated hashes.</td></tr>
+<tr><td>Reports</td><td>Generated PDF, CSV, and JSON incident reports.</td></tr>
+</tbody></table>
+<p><b>Supported source formats.</b> Linux syslog/auth.log, Apache error and access logs, CSV, JSON/NDJSON, ArcSight CEF, IBM QRadar LEEF 1.x/2.0, and logfmt/key-value. The parser registry allows new formats to be added without changing the pipeline.</p>
+<p class="small">Evidence types commonly needed in a full case but outside the current scope: disk images, memory dumps, packet captures, and native Windows EVTX. These are discussed in Sections 9 and 14.</p>
+</div>
+
+<div class="q">Q3. Why have you used SHA-256 hashing for uploaded evidence files? What is its purpose?</div>
+<div class="a">
+<p><b>Short answer.</b> SHA-256 is a one-way cryptographic fingerprint. It proves that a file is bit-for-bit identical to the version that was collected.</p>
+<ul>
+<li><b>Baseline at acquisition.</b> The hash is computed while the file is streamed to storage (<code>src/backend/app/api/evidence.py:84-125</code>).</li>
+<li><b>Re-verification.</b> The verify endpoint re-hashes the stored file and compares it to the baseline (<code>evidence.py:322-323</code>). Equal hashes give <code>MATCH</code>; different hashes give <code>MISMATCH</code>.</li>
+<li><b>Tamper detection.</b> Any single-bit change produces a completely different digest, so post-collection modification is detectable.</li>
+<li><b>Chain of custody.</b> Each verification is stored with both hashes and an audit entry, creating a defensible record of who checked what and when.</li>
+</ul>
+<div class="callout warn"><b>Be precise.</b> SHA-256 proves <i>integrity since acquisition</i>. It does not prove the log was authentic at the source, and it does not stop someone from altering the file before it is uploaded. It is not encryption. Authenticity comes from trusted collection plus, ideally, digital signatures and external timestamping.</div>
+</div>
+
+<div class="q">Q4. What is the basic difference between a system log and an incident report?</div>
+<div class="a">
+<table>
+<thead><tr><th style="width:18%">Aspect</th><th style="width:41%">System log</th><th>Incident report</th></tr></thead><tbody>
+<tr><td>Nature</td><td>Raw machine output, recorded continuously</td><td>Human-readable synthesis of selected evidence and findings</td></tr>
+<tr><td>Producer</td><td>OS, application, firewall, device</td><td>Investigator or the platform on the investigator's behalf</td></tr>
+<tr><td>Format</td><td>Free-form text or structured rows; inconsistent</td><td>Structured sections: case metadata, evidence, timeline, alerts, conclusion</td></tr>
+<tr><td>Purpose</td><td>Operational record; "what the system did"</td><td>Explain "what happened, why it matters, and what to do"</td></tr>
+<tr><td>Audience</td><td>Machines, engineers, SIEM</td><td>Managers, legal, auditors, responders</td></tr>
+<tr><td>Contains interpretation</td><td>No (or minimal)</td><td>Yes: correlation, severity, root cause, recommendations</td></tr>
+<tr><td>In VIGILANCE</td><td>The sealed uploaded file and parsed events</td><td>The generated PDF/CSV/JSON report with evidence list, timeline, alerts, and triage comparison</td></tr>
+</tbody></table>
+<p class="small">A log is <i>input evidence</i>; a report is <i>output reasoning</i>. The report must cite the log, not replace it.</p>
+</div>
+
+<div class="q">Q5. Which types of cyberattacks can your system detect and help investigate?</div>
+<div class="a">
+<table>
+<thead><tr><th style="width:34%">Attack / behaviour</th><th style="width:20%">Rule</th><th>What the alert says</th></tr></thead><tbody>
+<tr><td>SSH/credential brute force</td><td>Rule 1</td><td>Multiple failed logins from one IP; account list attached</td></tr>
+<tr><td>Credential compromise (success after failures)</td><td>Rule 2</td><td>Successful login after repeated failures; CRITICAL</td></tr>
+<tr><td>Password spraying / user enumeration</td><td>Rule 3</td><td>One IP targeting three or more distinct accounts</td></tr>
+<tr><td>Web reconnaissance and sensitive-file access</td><td>Rule 4</td><td>Probing <code>/.env</code>, <code>/admin</code>, <code>/etc/passwd</code>, <code>cmd.exe</code>, etc.</td></tr>
+<tr><td>Privilege escalation</td><td>Rule 5</td><td>Sudo/su/elevated command observed; user and host attached</td></tr>
+<tr><td>Exploitation fallout / system instability</td><td>Rule 6</td><td>Application errors concurrent with suspicious activity</td></tr>
+<tr><td>After-hours sensitive activity</td><td>Rule 7</td><td>Logins, privilege changes, account changes outside 07:00-19:00 UTC</td></tr>
+</tbody></table>
+<p><b>Also supported through raw evidence review:</b> data-exfiltration context, malware execution traces, and DDoS patterns can be inventoried and included in the timeline when the relevant logs are ingested, but they do not yet have dedicated rules. Section 5 marks this boundary honestly.</p>
+</div>
+</div>
+
+<!-- ============================ 3. SCENARIOS ============================ -->
+<div class="section">
+<h1>3. Scenario-Based Questions and Answers</h1>
+
+<div class="q">S1. Suppose someone modifies a log file after it has been collected as evidence. How will your system identify that the file has been modified and prove that the original evidence was changed?</div>
+<div class="a">
+<p><b>Mechanism.</b></p>
+<ol>
+<li>At upload, the file is streamed and hashed incrementally; the SHA-256 digest is stored as the baseline in the evidence record.</li>
+<li>Later, the investigator runs verification. The system re-reads the stored file and recomputes SHA-256.</li>
+<li>If the recalculated digest differs from the baseline, the result is <code>MISMATCH</code>, with the note "CRITICAL: Hash mismatch detected! Evidence integrity violated."</li>
+<li>The verification event stores the original hash, the recalculated hash, the timestamp, and an audit entry. The full verification history remains visible in the Integrity Verification page.</li>
+</ol>
+<p><b>What proves what.</b> The stored baseline plus the verification log proves the file changed after acquisition. It does not by itself identify the person who changed it; that requires access control and an external tamper-evident log.</p>
+<div class="callout warn"><b>Honest limitation (say it before judges do).</b> If an attacker can rewrite both the evidence file and the database baseline, a single hash is not enough. The hardened design is: hash chain over append-only segments, digital signature over the baseline, and an RFC 3161 trusted timestamp or external notarization. That is the roadmap item, and it is exactly why Section 3-S4 and S5 exist.</div>
+</div>
+
+<div class="q">S2. Suppose the firewall shows the attack time as 10:05 AM, but the server shows it as 10:02 AM due to an incorrect system clock. How will your system manage this time difference and prepare the correct incident timeline?</div>
+<div class="a">
+<p><b>Mechanism.</b> VIGILANCE never silently assumes UTC. Every timestamp is normalized with an explicit status and recorded assumption.</p>
+<table>
+<thead><tr><th style="width:30%">Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>UTC_CONFIRMED</code></td><td>Explicit UTC / Z / +00:00 present</td></tr>
+<tr><td><code>OFFSET_CONVERTED</code></td><td>Numeric offset (for example +05:30) converted to UTC</td></tr>
+<tr><td><code>TIMEZONE_CONVERTED</code></td><td>Named timezone converted to UTC</td></tr>
+<tr><td><code>SOURCE_TZ_USED</code></td><td>No zone in record; investigator supplied the source timezone</td></tr>
+<tr><td><code>CLOCK_SKEW_ADJUSTED</code></td><td>Investigator-supplied skew offset applied; original retained</td></tr>
+<tr><td><code>SYSLOG_NO_YEAR</code></td><td>Syslog lacked a year; inferred from an explicit reference year</td></tr>
+<tr><td><code>UNCERTAIN</code> / <code>MISSING</code> / <code>INVALID</code></td><td>Not guessed; flagged for the investigator</td></tr>
+</tbody></table>
+<p><b>Applying the example.</b> If the firewall is documented as five minutes fast, the investigator ingests it with a clock-skew offset of <code>-300</code> seconds. Its 10:05:00 becomes 10:00:00 UTC, while the server's 10:02:00 stays 10:02:00 UTC. The original value is preserved and the record is marked <code>CLOCK_SKEW_ADJUSTED</code>, so the correction is auditable rather than hidden. The timeline then orders both sources on one UTC base and the true sequence is visible.</p>
+<p><b>Real demonstration.</b> <code>scenario_3</code> includes exactly this: an IST (+05:30) application source, a firewall with <code>-300</code> seconds of skew, a syslog source without a year, one null timestamp, and malformed rows.</p>
+<div class="callout"><b>Important nuance.</b> The platform applies the correction the investigator specifies; it does not magically measure the clock. The offset must be established independently (NTP logs, device config, known-good reference) and is then recorded as an explicit assumption. That is the forensically correct behaviour.</div>
+</div>
+
+<div class="q">S3. Suppose an attacker gets administrator access and deletes all the server logs. How will your system investigate the incident when the logs are not available?</div>
+<div class="a">
+<p><b>Short answer.</b> No forensic tool can analyze logs that were never collected. The answer is to not depend on a single host: reconstruct from independent sources and make deletion itself an event.</p>
+<p><b>What we do.</b></p>
+<ul>
+<li><b>Ingest surviving sources.</b> Firewall, proxy, VPN, load balancer, application, database, cloud audit (CloudTrail-style JSON), and SIEM logs can still establish access, timing, and data flow. The multi-source timeline is designed for this.</li>
+<li><b>Treat deletion as evidence.</b> On Windows, Event ID 1102 (audit log cleared) or 104 (log cleared) is itself an alert signal; on Linux, gaps in an expected periodic source and elevated shell history are indicators. A missing log is a finding, not a blank.</li>
+<li><b>Use preserved artifacts.</b> Sealed copies already uploaded, backups, snapshots, and the sealed evidence store remain verifiable. Our original files are retained and re-verifiable.</li>
+<li><b>Recover from disk/memory.</b> Deleted files may persist in unallocated space or in memory; that is disk and memory forensics, an explicit extension path (Autopsy/Volatility-class tooling).</li>
+</ul>
+<p><b>Prevention advice we give.</b> Ship logs off-host in real time, use append-only/WORM storage, set retention, enable OS audit policies, and forward to a central collector. The platform's integrity and architecture support this; the deployment must enforce it.</p>
+<div class="callout warn"><b>Scope honesty.</b> If truly no logs and no artifacts exist anywhere, the incident cannot be reconstructed from logs. The correct professional answer is to state that limitation and pivot to network, endpoint, and physical evidence.</div>
+</div>
+
+<div class="q">S4. Suppose an authorized investigator himself tries to modify or delete the collected evidence. How will your system identify and prevent such activities?</div>
+<div class="a">
+<p><b>What exists today.</b></p>
+<ul>
+<li>Every verification compares the stored file to its acquisition hash, so a modified evidence file yields <code>MISMATCH</code> and a stored verification record.</li>
+<li>Case actions write to the <code>audit_logs</code> table (ingestion, analysis, verification, report generation, investigation changes), with action, actor, timestamp, and JSON details.</li>
+<li>Original files are retained separately from parsed data, so deleting parsed rows does not erase the sealed artifact.</li>
+</ul>
+<p><b>What is not yet sufficient (state clearly).</b></p>
+<ul>
+<li>There is no authentication/RBAC in the current build, and the audit actor is currently recorded as <code>INVESTIGATOR</code>/<code>SYSTEM</code> rather than a verified identity.</li>
+<li>The database is writable by the application; a privileged insider could alter both a file and its baseline.</li>
+<li>Audit rows are ordinary database rows, not append-only or signed.</li>
+</ul>
+<p><b>Hardening design.</b></p>
+<ol>
+<li>Authentication, RBAC, and separation of duties (collector, analyst, reviewer, admin).</li>
+<li>Append-only audit with a hash chain: each entry includes the previous entry's hash; any deletion or edit breaks the chain.</li>
+<li>WORM/immutable object storage for evidence and audit logs.</li>
+<li>Digital signatures on evidence baselines and reports; dual control for deletion; external trusted timestamping.</li>
+<li>Independent verification tool that can run offline against the sealed file and its signed manifest.</li>
+</ol>
+</div>
+
+<div class="q">S5. Suppose your own investigation platform gets hacked. How will another independent investigator verify that the collected evidence and the final investigation report are genuine and have not been modified?</div>
+<div class="a">
+<p><b>Design principle.</b> Verification must not depend on trusting the compromised platform. It must rest on artifacts that leave the platform and can be checked independently.</p>
+<ol>
+<li><b>Signed evidence manifest.</b> On acquisition, publish a manifest containing file name, size, acquisition time, and SHA-256, signed by the collector's key. A copy is stored off-platform.</li>
+<li><b>External trusted timestamp.</b> Obtain an RFC 3161 timestamp (or a public transparency-log entry) over the manifest hash, so the existence time cannot be backdated.</li>
+<li><b>Signed report.</b> The generated report includes the evidence hashes and is itself hashed and signed. Any change to the report invalidates the signature.</li>
+<li><b>Offline verifier.</b> An independent investigator re-hashes the sealed evidence and the report, checks signatures and the timestamp, and compares them to the manifest. This can be done without the platform being online.</li>
+<li><b>Reproducibility.</b> Deterministic rules mean the same evidence produces the same alerts and report content, so a clean instance can reproduce the findings.</li>
+</ol>
+<div class="callout good"><b>Why this is a strong answer.</b> It explicitly assumes the platform is untrusted. That is the correct security posture and it is what separates a demo from a forensically defensible design. The current implementation provides SHA-256 baselines, re-verification, and an audit log; signing, external timestamping, and WORM storage are the documented next step.</div>
+</div>
+</div>
+
+<!-- ============================ 4. METHODOLOGY ============================ -->
+<div class="section">
+<h1>4. Detection Methodology: Severity, Rules, and Code Conditions</h1>
+
+<h2>4.1 Two severity layers (do not mix them)</h2>
+<div class="grid2">
+<div>
+<h3>Layer A - Event severity (per log line)</h3>
+<p>Set by <code>normalize_severity()</code> in <code>src/backend/app/services/normalization/event_normalizer.py:174</code>.</p>
+<ul>
+<li>Explicit field mapped: WARN to MEDIUM, ERROR/ALERT to HIGH, FATAL/CRIT/EMERGENCY to CRITICAL, NOTICE/INFO to INFO, TRACE to DEBUG.</li>
+<li>Syslog numeric: 0-2 CRITICAL, 3 HIGH, 4 MEDIUM, 5-6 INFO, 7+ DEBUG.</li>
+<li>No field: inferred from category. LOGIN_FAILURE to MEDIUM; PRIVILEGE_CHANGE and ACCOUNT_CHANGE to HIGH; APPLICATION_ERROR to HIGH; everything else to INFO.</li>
+<li>Web status: 5xx to HIGH; 401/403 to MEDIUM; other 4xx to LOW; else INFO (<code>apache_parser.py:159-166</code>).</li>
+</ul>
+<p class="small">LOW, INFO, and DEBUG exist only at event level.</p>
+</div>
+<div>
+<h3>Layer B - Alert severity (per finding)</h3>
+<table>
+<thead><tr><th>Rule</th><th>Severity</th></tr></thead><tbody>
+<tr><td>1 Multiple failed logins</td><td><span class="tag high">HIGH</span> then <span class="tag crit">CRITICAL</span> at 10+</td></tr>
+<tr><td>2 Success after failures</td><td><span class="tag crit">CRITICAL</span></td></tr>
+<tr><td>3 Multiple accounts targeted</td><td><span class="tag high">HIGH</span></td></tr>
+<tr><td>4 Suspicious path access</td><td><span class="tag high">HIGH</span></td></tr>
+<tr><td>5 Privilege escalation</td><td><span class="tag high">HIGH</span></td></tr>
+<tr><td>6 Application errors correlated</td><td><span class="tag med">MEDIUM</span></td></tr>
+<tr><td>7 After-hours activity</td><td><span class="tag med">MEDIUM</span></td></tr>
+</tbody></table>
+<p class="small">Alerts never use LOW or INFO. If a judge asks for "low severity alerts", clarify that LOW/INFO is per-event and findings are MEDIUM/HIGH/CRITICAL.</p>
+</div>
+</div>
+
+<h2>4.2 Exact code conditions that trigger each alert</h2>
+<p>All rules live in <code>src/backend/app/services/analysis/rule_engine.py</code> and run over the normalized <code>events</code> table for one investigation.</p>
+
+<table>
+<thead><tr><th style="width:5%">#</th><th style="width:20%">Rule name / type</th><th style="width:49%">Condition in code</th><th>Severity</th></tr></thead><tbody>
+<tr><td>1</td><td>Multiple Failed Logins from Same IP<br><span class="small">AUTHENTICATION_ATTACK</span></td><td>Select events where <code>event_category = "LOGIN_FAILURE"</code> and <code>source_ip IS NOT NULL</code>. Group by IP. Emit if <code>count &gt;= 3</code> (<code>:78</code>).</td><td><span class="tag high">HIGH</span> if count &lt; 10, else <span class="tag crit">CRITICAL</span> (<code>:84</code>)</td></tr>
+<tr><td>2</td><td>Successful Login After Repeated Failures<br><span class="small">ACCOUNT_COMPROMISE</span></td><td>Select LOGIN_FAILURE and LOGIN_SUCCESS, order by <code>normalized_timestamp</code> then id. Per IP, increment failure count; on a success with <code>fail_count &gt;= 2</code>, emit and reset (<code>:118-152</code>).</td><td><span class="tag crit">CRITICAL</span> (<code>:139</code>)</td></tr>
+<tr><td>3</td><td>Multiple Accounts Targeted by Single IP<br><span class="small">RECONNAISSANCE_OR_SPRAYING</span></td><td>All events with non-null <code>source_ip</code> and <code>username</code>. Group distinct usernames per IP. Emit if <code>len(users) &gt;= 3</code> (<code>:179</code>).</td><td><span class="tag high">HIGH</span></td></tr>
+<tr><td>4</td><td>Suspicious Path and Configuration Access<br><span class="small">RECONNAISSANCE_OR_EXPLOITATION</span></td><td>Select <code>HTTP_REQUEST</code> or <code>FILE_ACCESS</code>. Lowercase <code>description + raw_record</code>; substring match against <code>SUSPICIOUS_PATHS</code> (<code>/admin</code>, <code>/config</code>, <code>passwd</code>, <code>shadow</code>, <code>/.env</code>, <code>/.git</code>, <code>phpmyadmin</code>, <code>cmd.exe</code>, <code>/bin/sh</code>, <code>/bin/bash</code>, and others at <code>:14-31</code>). Emit per IP.</td><td><span class="tag high">HIGH</span></td></tr>
+<tr><td>5</td><td>Privilege Escalation Detected<br><span class="small">PRIVILEGE_ESCALATION</span></td><td>Any event with <code>event_category = "PRIVILEGE_CHANGE"</code> (sudo, su, setuid, uid=0, elevated, escalation keywords). One alert per event, capped at 100.</td><td><span class="tag high">HIGH</span></td></tr>
+<tr><td>6</td><td>Application Errors Correlated with Suspicious Activity<br><span class="small">SYSTEM_INSTABILITY_OR_ATTACK_IMPACT</span></td><td>Count APPLICATION_ERROR events. Then count LOGIN_FAILURE + PRIVILEGE_CHANGE events. Emit if <code>app_error_count &gt; 0 AND (suspicious_count &gt; 0 OR app_error_count &gt;= 3)</code> (<code>:333</code>).</td><td><span class="tag med">MEDIUM</span></td></tr>
+<tr><td>7</td><td>Anomalous After-Hours Security Activity<br><span class="small">ANOMALOUS_OFF_HOURS_ACTIVITY</span></td><td>Select LOGIN_SUCCESS, PRIVILEGE_CHANGE, ACCOUNT_CHANGE with a timestamp. If <code>hour &lt; 7 OR hour &gt;= 19</code> UTC, count it; emit one aggregate alert if any exist (<code>:372-382</code>).</td><td><span class="tag med">MEDIUM</span></td></tr>
+</tbody></table>
+
+<h2>4.3 Why these thresholds and why deterministic rules</h2>
+<ul>
+<li><b>Explainability over opacity.</b> Every alert includes a plain-language explanation plus the exact <code>event_ids</code> that produced it, so a judge or auditor can trace it back to raw lines.</li>
+<li><b>Reproducibility.</b> Same input produces the same alerts; ordering, grouping, and payload limits are deterministic.</li>
+<li><b>Cross-source correlation.</b> Because all sources land in one normalized event table, a failure seen in auth.log and a connection seen in the firewall can contribute to one investigation picture.</li>
+<li><b>Bounded payloads.</b> At most 200 event IDs, 200 IPs, 200 usernames per alert and 100 alerts per rule, so large cases do not break the API or UI.</li>
+<li><b>Time-agnostic counting.</b> Rules 1-3 aggregate over the whole investigation, so a slow, low-and-slow attack that crosses the threshold over hours is still detected. The trade-off is that very distant events can also accumulate; a windowed variant is a roadmap item.</li>
+</ul>
+
+<h2>4.4 How we know it is working (correctness argument)</h2>
+<table>
+<thead><tr><th style="width:30%">Check</th><th>What it proves</th></tr></thead><tbody>
+<tr><td>Positive and negative unit tests</td><td><code>src/backend/tests/test_analysis.py</code> asserts a rule fires at its threshold and does not fire below it (5 failures alert, 2 failures none).</td></tr>
+<tr><td>Bounded-payload tests</td><td>Large bursts keep event ID, IP, and username lists capped.</td></tr>
+<tr><td>Scenario calibration</td><td>Each synthetic scenario's expected detections match the rules that fire.</td></tr>
+<tr><td>Traceability</td><td>Every alert stores the triggering event IDs, so findings can be audited against raw records.</td></tr>
+<tr><td>Determinism</td><td>No randomness or model drift; identical evidence yields identical output.</td></tr>
+</tbody></table>
+<div class="callout warn"><b>Limitations to acknowledge.</b> The engine detects known patterns using keywords and fixed thresholds; it does not learn, score confidence, or suppress environment-specific false positives. Rule 3 can be noisy behind NAT/shared IPs, Rule 7 assumes UTC business hours, and there is no dedicated rule yet for impossible travel, DDoS rate, or exfiltration volume. Section 14 lists these as roadmap items.</div>
+</div>
+
+<!-- ============================ 5. ATTACK -> EVIDENCE ============================ -->
+<div class="section">
+<h1>5. Attack to Evidence to Report: Reference Table</h1>
+<p>Use this table when a judge asks: "For attack X, what log would you collect, what would you look for, and what goes in the report?"</p>
+<table>
+<thead><tr><th style="width:15%">Attack / behaviour</th><th style="width:18%">Primary log source</th><th style="width:28%">Key fields and indicators</th><th style="width:15%">VIGILANCE rule</th><th>Evidence to cite in the report</th></tr></thead><tbody>
+<tr><td>SSH brute force</td><td>Linux auth.log / syslog; firewall</td><td><code>Failed password</code>, <code>Invalid user</code>, source IP, username, repeated timestamps; many connections to port 22</td><td>R1, R3, R7</td><td>Sealed auth.log + firewall log, hashes, count per IP, first/last attempt, targeted accounts, timeline</td></tr>
+<tr><td>Credential compromise</td><td>auth.log, application auth, IdP</td><td><code>Accepted password</code>/success immediately after failures; new session; source IP</td><td>R2 (CRITICAL)</td><td>The exact failure-success sequence, session start, account, IP, timestamps</td></tr>
+<tr><td>Password spraying / enumeration</td><td>auth.log, web auth, VPN</td><td>One IP, many usernames, low attempts per user, high failure rate</td><td>R3</td><td>Distinct account list, IP, attempt counts, time range</td></tr>
+<tr><td>Web recon / sensitive file access</td><td>Apache/Nginx access log</td><td><code>GET /.env</code>, <code>/admin</code>, <code>/wp-admin</code>, <code>/config.php</code>, 401/403/404, scanner user-agent</td><td>R4</td><td>Request line, URI, status, user-agent, source IP, counts</td></tr>
+<tr><td>Path traversal / LFI attempt</td><td>Web access + application error</td><td><code>../</code>, <code>%2e%2e</code>, <code>/etc/passwd</code>, unusual 200/500 responses</td><td>R4, R6</td><td>Full request, decoded path, response code, correlated error</td></tr>
+<tr><td>SQL injection / app exploitation</td><td>Web access + app logs</td><td>Encoded payloads, 500 errors, database error strings, repeated parameter fuzzing</td><td>R4, R6</td><td>Request parameters, error text, event IDs, timing</td></tr>
+<tr><td>Privilege escalation</td><td>auth.log (sudo/su)</td><td><code>sudo: ... COMMAND=</code>, <code>su: session opened for user root</code>, <code>uid=0</code>, <code>setuid</code></td><td>R5</td><td>User, command, target privilege, host, timestamp, preceding access</td></tr>
+<tr><td>Backdoor account creation</td><td>auth.log, OS audit</td><td><code>useradd</code>, <code>usermod</code>, <code>new user</code>, account change events</td><td>R7 (after-hours only)</td><td>Account name, creation time, actor, linked login events</td></tr>
+<tr><td>Data exfiltration</td><td>Firewall, proxy, NetFlow</td><td>Large outbound byte counts, unusual destination/port (for example 4444), off-hours transfer</td><td>No dedicated rule yet</td><td>Flow records, byte totals, destination, window; correlate with login timeline</td></tr>
+<tr><td>Malware execution</td><td>EDR, Sysmon, Windows Event Log</td><td>Process creation, encoded PowerShell, unusual parent-child process, file writes</td><td>Roadmap (EVTX)</td><td>Process tree, command line, hash, host, time</td></tr>
+<tr><td>Ransomware</td><td>EDR, Windows Event Log, file server</td><td>Mass rename/write, shadow copy deletion, Event 1102 log cleared</td><td>Roadmap</td><td>File operation burst, affected paths, deletion events, recovery point</td></tr>
+<tr><td>DDoS</td><td>Firewall, web server, load balancer</td><td>SYN flood, request-rate spike, many source IPs, 429/503</td><td>No rate rule yet</td><td>Rate graph, source distribution, start/peak/end, service impact</td></tr>
+<tr><td>Man-in-the-middle (AiTM)</td><td>IdP, proxy, TLS logs</td><td>Successful login from new device/IP, token replay, certificate anomaly, redirect</td><td>Roadmap (identity rule)</td><td>IdP audit events, device/IP change, session/token data, TLS/proxy evidence</td></tr>
+<tr><td>Impossible travel / VPN jump</td><td>IdP, VPN, application auth</td><td>Two logins from distant locations within minutes; country/ASN change</td><td>Roadmap</td><td>Login pairs with geo, IP, ASN, time delta, calculated speed</td></tr>
+<tr><td>After-hours access</td><td>auth.log, IdP</td><td>Sensitive action outside business hours</td><td>R7</td><td>Action, user, UTC time, local business-hours policy</td></tr>
+</tbody></table>
+<div class="callout"><b>Report contents for every row.</b> Case ID, evidence filename and SHA-256, source system, timezone and clock-skew assumptions, normalized UTC timestamps, the relevant raw log lines, the rule that fired, the linked event IDs, and an analyst conclusion. That is what makes a finding defensible rather than an opinion.</div>
+</div>
+
+<!-- ============================ 6. LATEST ATTACKS ============================ -->
+<div class="section">
+<h1>6. Latest Attack Trends and How They Appear in Logs</h1>
+<p>The following are widely reported attack patterns relevant to 2024-2026. The emphasis is on <i>log-visible indicators</i>, which is what an investigation platform can use.</p>
+
+<table>
+<thead><tr><th style="width:17%">Trend</th><th style="width:40%">How it appears in logs</th><th>Investigation angle</th></tr></thead><tbody>
+<tr><td>Adversary-in-the-middle (AiTM) phishing</td><td>Login succeeds with valid MFA but from a new IP/device; session token reused; no failure burst</td><td>Compare device fingerprint, IP/ASN, and session age; look for token replay and impossible travel</td></tr>
+<tr><td>MFA fatigue / push bombing</td><td>Many MFA prompts or denials, then a success; repeated failed MFA codes</td><td>Count prompts per user per hour; correlate with helpdesk activity</td></tr>
+<tr><td>Credential stuffing</td><td>High volume of failures across many usernames, distributed IPs, high 401 rate</td><td>Distributed failure clustering, ASN reputation, success-after-failure</td></tr>
+<tr><td>Infostealer malware</td><td>Browser credential store access, unusual process reads, rapid valid logins from new hosts</td><td>Endpoint telemetry plus identity logs; detect credential reuse patterns</td></tr>
+<tr><td>Ransomware, double extortion</td><td>Mass file writes/renames, backup deletion, shadow copy deletion, Event 1102</td><td>File-operation burst, log-cleared event, lateral movement timeline</td></tr>
+<tr><td>Business email compromise (BEC)</td><td>New mailbox rule, forwarding change, impossible travel, new payee, consent grant</td><td>Mailbox audit logs plus payment/beneficiary changes; dual control</td></tr>
+<tr><td>Supply-chain compromise</td><td>Signed update behaving unexpectedly, unusual outbound connections from trusted software</td><td>Egress monitoring, software inventory, update provenance</td></tr>
+<tr><td>Cloud credential theft</td><td>Root/console login, new access key, unusual region, disabled logging</td><td>CloudTrail-style JSON can be ingested into the timeline; alert on key creation and log tampering</td></tr>
+<tr><td>API abuse / scraping</td><td>Sequential object IDs, high 4xx/429, unusual user-agent, steady low-rate access</td><td>Rate and sequence analysis; user-agent change mid-session</td></tr>
+<tr><td>SIM swap and OTP relay</td><td>SIM change followed by OTP success; OTP request spikes; new device</td><td>Telecom plus banking logs; device binding and step-up authentication</td></tr>
+<tr><td>Deepfake voice/video authorization</td><td>No direct log signature; shows as an authorized but unusual payment or instruction</td><td>Process controls, callback verification, anomaly detection on payment behaviour</td></tr>
+<tr><td>UPI / APP fraud</td><td>New beneficiary, immediate high-value collect/pay, QR replacement, device change</td><td>Beneficiary cooling period, velocity limits, risk-based step-up, device binding</td></tr>
+</tbody></table>
+
+<h2>6.1 Parameters that matter when analysing authentication and payment logs</h2>
+<div class="grid2">
+<div>
+<h3>Authentication parameters</h3>
+<ul>
+<li>Source IP, ASN, country, and whether it is a VPN/proxy/Tor exit</li>
+<li>Device fingerprint and user-agent consistency</li>
+<li>Time between attempts and between failure and success</li>
+<li>Account, account age, and privilege level</li>
+<li>MFA method, prompt count, and result</li>
+<li>Login result and session duration</li>
+<li>Geographic distance versus elapsed time (impossible travel)</li>
+</ul>
+</div>
+<div>
+<h3>Payment parameters</h3>
+<ul>
+<li>Amount versus user's normal range and daily limit</li>
+<li>Velocity: transactions per minute/hour/day</li>
+<li>Beneficiary age and first-time payee flag</li>
+<li>Channel (app, web, UPI, card) and merchant category</li>
+<li>Device, SIM, and IP binding consistency</li>
+<li>Time of day and location</li>
+<li>Sequence: small test transaction followed by a large one</li>
+</ul>
+</div>
+</div>
+<div class="callout warn"><b>Be honest about detection scope.</b> VIGILANCE currently implements authentication and web correlation rules. DDoS rate, exfiltration volume, impossible travel, and payment velocity are <i>designed extensions</i> (Section 7 and Section 14), not shipped rules. Presenting them as shipped would be caught quickly by a technical judge.</div>
+</div>
+
+<!-- ============================ 7. FINANCIAL / UPI ============================ -->
+<div class="section">
+<h1>7. Financial and UPI/Payment Security Module (Design Extension)</h1>
+<p>The current product is an <b>investigation and reconstruction platform</b>, not a real-time payment firewall. The following is a concrete extension that fits naturally on top of the same event model, and it answers the banking/UPI questions directly.</p>
+
+<h2>7.1 The industry pattern behind "it froze my payment for 24 hours"</h2>
+<p>When a payment app observes a sudden change in behaviour - merchant/category, device, location, beneficiary, or timing - it does not immediately reject. It applies <b>risk-based authentication</b>: hold or freeze the transaction, force re-verification, and sometimes impose a cooling period. The user experiences this as "it jumped from MakeMyTrip to Amazon, so GPay froze it". The mechanism is a risk score plus policy, not a single check.</p>
+<div class="flow">
+  <div class="node"><b>Signal</b>device, SIM,<br>IP/geo, payee</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node"><b>Score</b>velocity, amount,<br>beneficiary age</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node o"><b>Policy</b>allow / step-up /<br>hold / block</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node g"><b>Action</b>re-auth, cool-off,<br>alert, freeze</div>
+</div>
+
+<h2>7.2 International payment security controls (industry practice)</h2>
+<p>When asked "what security is applied for payments, including foreign/online transactions?", these are the standard controls used by banks, card networks, and UPI apps. They are industry practice, not all implemented in this prototype.</p>
+<table>
+<thead><tr><th style="width:26%">Control</th><th>What it does</th></tr></thead><tbody>
+<tr><td>EMV 3-D Secure (3DS2)</td><td>Risk-based step-up authentication for card-not-present and cross-border payments.</td></tr>
+<tr><td>Network tokenization</td><td>Replaces the card number with a token so a breach does not expose the PAN.</td></tr>
+<tr><td>PSD2 Strong Customer Authentication (EU)</td><td>Requires two independent factors for most electronic payments.</td></tr>
+<tr><td>Device binding and trusted device</td><td>Binds the account to a known device/SIM; new-device payments trigger re-verification.</td></tr>
+<tr><td>Risk-based / adaptive authentication</td><td>Combines amount, beneficiary, location, device, and behaviour into a risk score that decides allow, step-up, hold, or block.</td></tr>
+<tr><td>Velocity and geo checks</td><td>Limits transactions per time window and detects impossible travel, VPN/proxy, and country change.</td></tr>
+<tr><td>Beneficiary cooling period</td><td>Blocks or delays high-value payments to newly added payees, a common UPI/APP-fraud control.</td></tr>
+<tr><td>Hold / freeze and re-verification</td><td>Triggers the "frozen for 24 hours until confirmed" behaviour when behaviour changes abruptly.</td></tr>
+<tr><td>Transaction signing</td><td>Cryptographically authenticates financial messages (for example SWIFT) so instructions cannot be forged.</td></tr>
+<tr><td>SIM-swap and mule detection</td><td>Correlates telecom events and account/beneficiary graphs to catch OTP relay and money-mule networks.</td></tr>
+</tbody></table>
+
+<h2>7.3 Proposed payment risk rules (mapped to the same engine)</h2>
+<table>
+<thead><tr><th style="width:6%">#</th><th style="width:26%">Proposed rule</th><th style="width:44%">Condition</th><th>Severity</th></tr></thead><tbody>
+<tr><td>R8</td><td>Impossible travel / geo-velocity</td><td>Two successful logins or payments for the same user from locations whose required speed exceeds a threshold (for example 900 km/h), or country/ASN change inside a short window. Also flag VPN/proxy exit nodes.</td><td><span class="tag high">HIGH</span></td></tr>
+<tr><td>R9</td><td>Beneficiary risk</td><td>First-time payee, beneficiary added within the cooling period, or beneficiary account changed just before payment.</td><td><span class="tag high">HIGH</span></td></tr>
+<tr><td>R10</td><td>Transaction velocity</td><td>Count and value of transactions per user/device/IP over sliding windows (1 min, 1 h, 24 h) exceed limits.</td><td><span class="tag med">MEDIUM</span> / <span class="tag high">HIGH</span></td></tr>
+<tr><td>R11</td><td>Amount anomaly</td><td>Amount exceeds the user's historical percentile or the configured per-transaction/daily limit.</td><td><span class="tag med">MEDIUM</span></td></tr>
+<tr><td>R12</td><td>Device/SIM change</td><td>New device fingerprint, SIM change, or re-binding within a short window before a high-value payment.</td><td><span class="tag high">HIGH</span></td></tr>
+<tr><td>R13</td><td>Test-then-drain pattern</td><td>Small successful transaction followed quickly by a large transaction to the same or a related beneficiary.</td><td><span class="tag high">HIGH</span></td></tr>
+<tr><td>R14</td><td>Collect-request abuse / QR tampering</td><td>Spike in collect requests, rapid accept/decline, or QR payload mismatch with the displayed payee.</td><td><span class="tag med">MEDIUM</span></td></tr>
+<tr><td>R15</td><td>After-hours high-value</td><td>High-value payment outside the user's normal active hours and location.</td><td><span class="tag med">MEDIUM</span></td></tr>
+</tbody></table>
+<div class="callout good"><b>Why this is credible.</b> It is the same architecture already built: normalized events, sliding-window aggregation, deterministic rules, event-ID traceability, severity mapping, and report generation. Only the event schema and rule set grow. That is a much stronger answer than claiming a payment firewall already exists.</div>
+
+<h2>7.4 "Normal-looking but time-duration crossing the limit" test case</h2>
+<p>This is the subtle case judges like: no single action looks bad, but the pattern over time crosses a threshold.</p>
+<ul>
+<li><b>Authentication version.</b> Two failed logins per hour for several hours. Each hour looks harmless, but cumulative failures cross the Rule 1 threshold. Because Rules 1-3 aggregate across the whole investigation rather than a fixed window, this is detected today.</li>
+<li><b>Payment version.</b> Several small payments that individually pass the per-transaction check but cumulatively exceed the daily limit. This requires a sliding-window rule (R10), which is the proposed extension.</li>
+<li><b>Session-duration version.</b> A session that starts normally but stays active far beyond the user's normal duration while performing sensitive actions. This needs a session-duration rule (proposed).</li>
+</ul>
+<p><b>Parameter basis.</b> Thresholds should come from baseline behaviour (mean and percentile of the user's own history) plus a hard policy cap, not from a single global number. Report both the observed value and the threshold so the finding is explainable.</p>
+</div>
+
+<!-- ============================ 8. STACK ============================ -->
+<div class="section">
+<h1>8. Architecture and Stack Justification; Alternatives</h1>
+
+<h2>8.1 Architecture (modular monolith)</h2>
+<div class="flow">
+  <div class="node p"><b>Frontend</b>React + TS<br>pages, timeline, reports</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node"><b>REST API</b>FastAPI routers<br>typed Pydantic schemas</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node"><b>Services</b>ingestion, parsing,<br>normalization, analysis,<br>timeline, reporting, triage</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node g"><b>Data</b>SQLAlchemy models<br>SQLite / PostgreSQL</div>
+</div>
+<p><b>Programming methods used.</b></p>
+<ul>
+<li><b>Layered design.</b> API routes do not contain parsing or rule logic; services are isolated and testable.</li>
+<li><b>Strategy / registry pattern.</b> Parsers implement a common base and are selected through a registry, so a new format is additive.</li>
+<li><b>Streaming and batching.</b> Uploads are streamed in 1 MB chunks and hashed incrementally; parsing is a background job; inserts are batched; rule scans stream only needed columns.</li>
+<li><b>Explicit state machines.</b> Timestamp statuses and parsing statuses are explicit values, not implicit assumptions.</li>
+<li><b>Deterministic rules.</b> Correlation is rule-based and reproducible, not probabilistic.</li>
+<li><b>Contract-first API.</b> Pydantic schemas and FastAPI's OpenAPI document give a typed interface the UI and judges can inspect.</li>
+</ul>
+
+<h2>8.2 Why this stack (justification)</h2>
+<table>
+<thead><tr><th style="width:22%">Choice</th><th>Justification</th></tr></thead><tbody>
+<tr><td>Python 3</td><td>Best ecosystem for log parsing, time handling, forensics, and rapid delivery; readable code for evaluation.</td></tr>
+<tr><td>FastAPI</td><td>Fast, typed, automatic OpenAPI docs (a live QA aid), easy background tasks, minimal boilerplate.</td></tr>
+<tr><td>SQLAlchemy + SQLite</td><td>Zero-administration deployment for a hackathon and free hosting; WAL and indexes keep concurrent reads fast; the same models move to PostgreSQL for production.</td></tr>
+<tr><td>Pandas</td><td>Efficient CSV/JSON batch handling for tabular log formats.</td></tr>
+<tr><td>dateutil + pytz</td><td>Robust parsing of many timestamp shapes and correct timezone conversion, including named zones and offsets.</td></tr>
+<tr><td>ReportLab</td><td>Server-side PDF generation with tables and branding, no browser dependency.</td></tr>
+<tr><td>React + TypeScript</td><td>Typed UI reduces integration bugs; component reuse across dashboard, timeline, alerts, and reports.</td></tr>
+<tr><td>Vite + Tailwind</td><td>Fast builds and consistent styling; small bundle for a demo deployment.</td></tr>
+<tr><td>Recharts</td><td>Severity and activity visualization without heavy charting infrastructure.</td></tr>
+<tr><td>Docker + Render</td><td>One reproducible image; single-service deployment serves API and built frontend.</td></tr>
+</tbody></table>
+
+<h2>8.3 Existing alternatives and how we differ</h2>
+<table>
+<thead><tr><th style="width:20%">Solution</th><th style="width:44%">What it does well</th><th>Why VIGILANCE is different</th></tr></thead><tbody>
+<tr><td>Splunk</td><td>Powerful SIEM search, dashboards, alerting at enterprise scale</td><td>Heavy and expensive; we are lightweight, custody-first, and deployable in minutes</td></tr>
+<tr><td>ELK / OpenSearch</td><td>Scalable search and visualization</td><td>Operationally heavy; we focus on forensic timeline, timestamp honesty, and integrity</td></tr>
+<tr><td>Graylog</td><td>Centralized log management</td><td>Log aggregation, not evidence sealing and chain-of-custody reporting</td></tr>
+<tr><td>Wazuh</td><td>Host intrusion detection and compliance</td><td>Agent-based monitoring; we work on collected artifacts after the fact</td></tr>
+<tr><td>Velociraptor</td><td>Endpoint DFIR at scale</td><td>Endpoint collection focus; we reconstruct and report across sources</td></tr>
+<tr><td>Autopsy / Sleuth Kit</td><td>Disk image forensics</td><td>Disk-centric; we are log-centric with multi-format normalization</td></tr>
+<tr><td>Plaso / Timesketch</td><td>Timeline generation and collaborative analysis</td><td>Closest in spirit; we add explicit clock-skew handling, SHA-256 custody, and integrated report plus triage estimate in one lightweight app</td></tr>
+<tr><td>Chainsaw</td><td>Fast Windows EVTX triage</td><td>Windows-specific; we cover Linux/web/CSV/JSON/CEF/LEEF and are extensible</td></tr>
+</tbody></table>
+<div class="callout"><b>Positioning sentence.</b> "We are not trying to replace a SIEM. We are the forensically honest reconstruction layer that a small team can deploy, verify, and defend."</div>
+</div>
+
+<!-- ============================ 9. LINUX VS WINDOWS ============================ -->
+<div class="section">
+<h1>9. Why Linux Logs, and Not Microsoft/Windows First?</h1>
+<p><b>Short answer.</b> It is a deliberate scope choice, not a technical limitation. Linux server logs are text, open, ubiquitous in cloud/containers, and are the natural home of the SSH and sudo attacks in our scenarios. Windows support is a format-adapter problem, not an architecture change.</p>
+
+<h2>9.1 Reasons for starting with Linux</h2>
+<ul>
+<li><b>Prevalence in the target environment.</b> Web servers, containers, and most cloud workloads run Linux, so auth.log/syslog is where credential and privilege attacks appear.</li>
+<li><b>Open text formats.</b> Syslog and auth.log are line-oriented and easy to parse reproducibly; no proprietary binary container.</li>
+<li><b>Attack realism.</b> SSH brute force, sudo escalation, and user creation map directly to our seven rules.</li>
+<li><b>Reproducibility.</b> Synthetic Linux logs are easy to generate and verify, which keeps the demo honest and testable.</li>
+<li><b>Deployment parity.</b> The product itself runs in a Linux container, so the tooling and the evidence share a realistic environment.</li>
+</ul>
+
+<h2>9.2 Windows is already partially reachable</h2>
+<p>Our CSV, JSON/NDJSON, CEF, and LEEF parsers can ingest many Windows and SIEM exports today. A native EVTX parser is the missing piece because EVTX is a binary format.</p>
+<table>
+<thead><tr><th style="width:20%">Windows Event ID</th><th>Meaning</th><th>Relevance</th></tr></thead><tbody>
+<tr><td>4624</td><td>Successful logon</td><td>Maps to LOGIN_SUCCESS; logon type reveals remote vs interactive</td></tr>
+<tr><td>4625</td><td>Failed logon</td><td>Maps to LOGIN_FAILURE; brute force</td></tr>
+<tr><td>4648</td><td>Logon using explicit credentials</td><td>Lateral movement / runas</td></tr>
+<tr><td>4672</td><td>Special privileges assigned</td><td>Privilege escalation</td></tr>
+<tr><td>4688</td><td>Process creation</td><td>Execution and command line</td></tr>
+<tr><td>4720 / 4728</td><td>User created / added to privileged group</td><td>Backdoor account</td></tr>
+<tr><td>7045</td><td>Service installed</td><td>Persistence</td></tr>
+<tr><td>1102</td><td>Audit log cleared</td><td>Anti-forensics: deletion itself is evidence</td></tr>
+</tbody></table>
+<p><b>Roadmap.</b> Add an EVTX parser (python-evtx or EvtxECmd output) and map these IDs into the same <code>event_category</code> vocabulary, so every existing rule works unchanged. Also add Sysmon and CloudTrail as first-class sources.</p>
+<div class="callout good"><b>How to phrase it to a judge.</b> "We chose Linux because it is the highest-yield, most reproducible starting point for the attacks in the problem statement. Our parser registry is the extension point; Windows EVTX and cloud audit logs plug into the same normalization and rules."</div>
+</div>
+
+<!-- ============================ 10. CASE STUDIES ============================ -->
+<div class="section">
+<h1>10. Case Studies</h1>
+<p>Use these as real-world anchors. They are described from widely reported public facts; avoid inventing precise figures you cannot cite.</p>
+
+<h2>10.1 Target (2013) - third-party access and ignored alerts</h2>
+<ul>
+<li><b>What happened.</b> Attackers obtained credentials from an HVAC vendor, moved into the retail network, and deployed point-of-sale malware that captured card data.</li>
+<li><b>Log lesson.</b> Vendor/remote-access logs and egress logs matter as much as server logs; the intrusion was visible in monitoring but alerts were not acted on.</li>
+<li><b>VIGILANCE angle.</b> Ingest vendor VPN/firewall logs with server auth logs, correlate the remote session with later suspicious activity, and preserve the timeline.</li>
+</ul>
+
+<h2>10.2 Equifax (2017) - unpatched web tier and a blind spot</h2>
+<ul>
+<li><b>What happened.</b> An unpatched Apache Struts vulnerability was exploited; encrypted traffic limited detection; a certificate and monitoring gap delayed discovery.</li>
+<li><b>Log lesson.</b> Web access logs plus application errors reveal exploitation attempts, but only if egress and TLS inspection exist.</li>
+<li><b>VIGILANCE angle.</b> Rule 4 (suspicious paths) and Rule 6 (errors correlated with suspicious activity) reconstruct the exploitation window; the report documents the gap.</li>
+</ul>
+
+<h2>10.3 Bangladesh Bank / SWIFT (2016) - financial message fraud</h2>
+<ul>
+<li><b>What happened.</b> Attackers compromised credentials and used the SWIFT messaging system to issue fraudulent transfer instructions.</li>
+<li><b>Log lesson.</b> Financial systems need message-level integrity, dual control, and logs that cannot be suppressed; printer and operator activity became evidence.</li>
+<li><b>VIGILANCE angle.</b> Append financial message events to the same timeline, enforce beneficiary and approval rules (Section 7), and hash-seal the message log.</li>
+</ul>
+
+<h2>10.4 WannaCry (2017) - lateral movement and timeline reconstruction</h2>
+<ul>
+<li><b>What happened.</b> The EternalBlue SMB exploit spread ransomware rapidly across unpatched Windows hosts.</li>
+<li><b>Log lesson.</b> Event timelines (logons, service installs, process creation) show the spread path and the first encrypted host.</li>
+<li><b>VIGILANCE angle.</b> With EVTX support, 4624/7045/4688 and 1102 events reconstruct spread and anti-forensics.</li>
+</ul>
+
+<h2>10.5 Colonial Pipeline (2021) - one reused password, no MFA</h2>
+<ul>
+<li><b>What happened.</b> A compromised VPN password without MFA gave initial access; the operational impact came from shutting down the pipeline.</li>
+<li><b>Log lesson.</b> Identity and VPN logs are the primary evidence; impossible-travel and anomalous-login rules matter.</li>
+<li><b>VIGILANCE angle.</b> Proposed R8 (geo-velocity) and R12 (device change) directly target this pattern.</li>
+</ul>
+
+<h2>10.6 Scattered Spider / MGM (2023) - helpdesk social engineering</h2>
+<ul>
+<li><b>What happened.</b> Attackers used social engineering and MFA reset/fatigue to take over accounts and disrupt operations.</li>
+<li><b>Log lesson.</b> Identity provider logs, helpdesk tickets, MFA prompt history, and session data tell the story.</li>
+<li><b>VIGILANCE angle.</b> MFA-prompt counting, device/IP change, and after-hours rules, plus a custody trail for identity logs.</li>
+</ul>
+
+<h2>10.7 UPI / payment fraud (India, ongoing) - beneficiary and velocity abuse</h2>
+<ul>
+<li><b>What happens.</b> Fraudsters use collect-request abuse, QR-code replacement, SIM swap, or a new beneficiary followed by an immediate high-value transfer.</li>
+<li><b>Log lesson.</b> Device binding, SIM change, beneficiary age, transaction velocity, and amount anomaly are the decisive fields, not just "login success".</li>
+<li><b>VIGILANCE angle.</b> Section 7 rules R9-R14 turn these into explicit, explainable alerts on the same event model.</li>
+</ul>
+
+<h2>10.8 Our reproducible case studies</h2>
+<table>
+<thead><tr><th style="width:16%">Scenario</th><th style="width:44%">Narrative</th><th>What it demonstrates</th></tr></thead><tbody>
+<tr><td>scenario_1</td><td>SSH brute force from 192.168.100.5 across six usernames, then success as <code>ubuntu</code>, sudo to root, access to <code>/etc/shadow</code>, backdoor user, reverse connection to port 4444.</td><td>R1, R2, R3, R5, R7; cross-source firewall correlation; multi-step attack chain</td></tr>
+<tr><td>scenario_2</td><td>Web reconnaissance: <code>/admin</code>, <code>/.env</code>, <code>/wp-admin</code>, path traversal, credential stuffing, API enumeration, 500 errors after probes.</td><td>R4 and R6; user-agent change; suspicious-path evidence</td></tr>
+<tr><td>scenario_3</td><td>Multi-source incident with IST timestamps, a firewall 5 minutes fast, syslog without a year, a null timestamp, and malformed rows.</td><td>Explicit timezone conversion, clock-skew correction, parsing-gap handling, cross-source timeline</td></tr>
+</tbody></table>
+</div>
+
+<!-- ============================ 11. USP ============================ -->
+<div class="section">
+<h1>11. USPs and Differentiators</h1>
+<p>The problem statement asks for timeline and evidence collection. These are the deliberate "beyond the brief" choices that make the solution defensible.</p>
+<table>
+<thead><tr><th style="width:5%">#</th><th style="width:33%">Differentiator</th><th>Why it matters to a judge</th></tr></thead><tbody>
+<tr><td>1</td><td><b>Timestamp honesty.</b> Never silently assumes UTC; every conversion has a status and an assumption.</td><td>Most student tools quietly assume UTC, which contaminates the timeline. This is a genuine forensic principle.</td></tr>
+<tr><td>2</td><td><b>Auditable clock-skew correction.</b> Offset is applied explicitly; original value retained; status marked.</td><td>Solves the firewall-vs-server scenario without hiding the correction.</td></tr>
+<tr><td>3</td><td><b>Evidence custody.</b> SHA-256 baseline, re-verification, verification history, and audit log.</td><td>Moves from "we read logs" to "we can defend the evidence".</td></tr>
+<tr><td>4</td><td><b>Traceable alerts.</b> Every finding stores the exact event IDs, IPs, and users that produced it.</td><td>No black-box verdicts; an auditor can replay the reasoning.</td></tr>
+<tr><td>5</td><td><b>Multi-format, multi-source normalization.</b> Syslog, Apache, CSV, JSON, CEF, LEEF, logfmt into one schema.</td><td>Real investigations are heterogeneous; this is the hard part.</td></tr>
+<tr><td>6</td><td><b>Large-log engineering.</b> Streaming ingestion, background parsing, bounded memory, indexed queries.</td><td>Handles a 70 MB / 655k-line log in a 512 MiB container, not a toy dataset.</td></tr>
+<tr><td>7</td><td><b>Human triage estimate.</b> Auto-estimates the manual minutes the case would take and compares them with measured platform pipeline time.</td><td>A quantified value proposition, not a vague "saves time".</td></tr>
+<tr><td>8</td><td><b>Integrated reporting.</b> PDF, CSV, and JSON from the same normalized case.</td><td>Produces the deliverable investigators actually file.</td></tr>
+<tr><td>9</td><td><b>Malformed-record handling.</b> Bad lines are flagged, not dropped silently.</td><td>Forensic completeness: what is missing is itself evidence.</td></tr>
+<tr><td>10</td><td><b>Lightweight and deployable.</b> One Docker image, free-tier hosting, no SIEM stack.</td><td>Accessible to small teams and labs.</td></tr>
+</tbody></table>
+<div class="callout good"><b>Strongest single line.</b> "We treat uncertainty as first-class evidence. The tool is designed to say <i>what it does not know</i>, not just what it thinks happened."</div>
+</div>
+
+<!-- ============================ 12. DEMO ============================ -->
+<div class="section">
+<h1>12. Demo Script and Diagrams for PPT</h1>
+
+<h2>12.1 Ingestion and custody diagram (reusable slide)</h2>
+<div class="flow">
+  <div class="node"><b>Raw log</b>auth.log, CSV,<br>JSON, CEF...</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node"><b>Stream + hash</b>1 MB chunks,<br>incremental SHA-256</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node"><b>Seal</b>original stored<br>baseline recorded</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node o"><b>Parse</b>background job,<br>line-by-line</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node"><b>Normalize</b>category, severity,<br>UTC + status</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node g"><b>Case</b>timeline + alerts<br>+ report</div>
+</div>
+
+<h2>12.2 Timestamp decision diagram (reusable slide)</h2>
+<div class="flow">
+  <div class="node"><b>Timestamp present?</b></div>
+  <div class="arrow">&#8594;</div>
+  <div class="node o"><b>No</b>MISSING /<br>flag record</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node"><b>Yes, has zone?</b></div>
+  <div class="arrow">&#8594;</div>
+  <div class="node g"><b>UTC / offset / named</b>convert, mark status</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node o"><b>No zone</b>use supplied source TZ,<br>else UNCERTAIN</div>
+  <div class="arrow">&#8594;</div>
+  <div class="node p"><b>Skew supplied?</b>apply and mark<br>CLOCK_SKEW_ADJUSTED</div>
+</div>
+
+<h2>12.3 Demo flow (about 8-10 minutes)</h2>
+<ol>
+<li><b>Create case.</b> New investigation with a clear name.</li>
+<li><b>Ingest scenario_1.</b> Upload <code>auth_log.csv</code> and <code>firewall.json</code> with source timezone UTC. Show the sealed evidence card and SHA-256.</li>
+<li><b>Prove integrity.</b> Verify: <code>MATCH</code>. Modify a copy on disk and re-verify: <code>MISMATCH</code>. Restore and verify <code>MATCH</code> again.</li>
+<li><b>Show the timeline.</b> Cross-source events in order; point out the SSH failures, success, sudo, and <code>/etc/shadow</code> access.</li>
+<li><b>Analyze.</b> Run rules. Open each alert and show the explanation plus linked event IDs. Emphasize traceability.</li>
+<li><b>Show triage comparison.</b> Auto-estimated manual effort versus measured pipeline time, with the breakdown.</li>
+<li><b>Generate the report.</b> Download the PDF; show evidence list, timeline, alerts, and conclusion.</li>
+<li><b>Scenario_3 (timezone/clock skew).</b> Upload the three sources with IST and <code>-300</code> seconds; show statuses and corrected timeline; point out the malformed rows flagged.</li>
+<li><b>Close.</b> One-line pitch plus the "uncertainty is evidence" differentiator.</li>
+</ol>
+
+<h2>12.4 Demo checkpoints before presenting</h2>
+<ul>
+<li>Verify the deployed build actually has the latest routes (open <code>/openapi.json</code> and confirm the estimate endpoint exists).</li>
+<li>Pre-load nothing that would hide the integrity flow; do a dry run of tamper and restore.</li>
+<li>Keep a local fallback (Docker or uvicorn) in case the free-tier host is cold or down.</li>
+<li>Have the scenario_3 clock-skew numbers written down so the explanation is crisp.</li>
+<li>Practice the honest limitations sentence; judges reward it.</li>
+</ul>
+
+<h2>12.5 Handy logs, paths, and endpoints for the demo</h2>
+<table>
+<thead><tr><th style="width:36%">Item</th><th>Where</th></tr></thead><tbody>
+<tr><td>Scenario 1 (brute force)</td><td><code>src/sample_data/scenario_1/auth_log.csv</code>, <code>firewall.json</code></td></tr>
+<tr><td>Scenario 2 (web recon)</td><td><code>src/sample_data/scenario_2/web_access.csv</code></td></tr>
+<tr><td>Scenario 3 (timezone/skew)</td><td><code>src/sample_data/scenario_3/linux_auth.log</code>, <code>app_events.json</code>, <code>firewall_events.csv</code></td></tr>
+<tr><td>API documentation</td><td><code>/docs</code> and <code>/openapi.json</code></td></tr>
+<tr><td>Integrity verification</td><td><code>POST /api/evidence/{id}/verify</code>; history at <code>GET /api/evidence/{id}/verifications</code></td></tr>
+<tr><td>Run analysis</td><td><code>POST /api/investigations/{id}/analyze</code></td></tr>
+<tr><td>Timeline and events</td><td><code>GET /api/investigations/{id}/timeline</code></td></tr>
+<tr><td>Triage estimate</td><td><code>GET /api/investigations/{id}/triage/estimate</code></td></tr>
+<tr><td>Report generation</td><td><code>POST /api/investigations/{id}/report</code> (format: pdf, csv, json)</td></tr>
+<tr><td>Processing progress</td><td><code>GET /api/processing-jobs/{job_id}</code></td></tr>
+<tr><td>Local fallback run</td><td><code>cd src/backend &amp;&amp; python3 -m uvicorn app.main:app</code></td></tr>
+</tbody></table>
+
+<h2>12.6 Showing a real MISMATCH on the deployed site (demo mode)</h2>
+<p>A deployed instance gives no remote filesystem access, so external tampering is impossible by design. To demonstrate a genuine MISMATCH on the hosted site, the build includes a demo-only control that modifies the stored copy, then restores it.</p>
+<ol>
+<li>Set the environment variable <code>DEMO_MODE=true</code> on the hosting service (Render dashboard) and redeploy the latest commit.</li>
+<li>Open <b>Integrity Verification</b>, choose the case, and confirm the demo buttons appear next to each evidence file (they are hidden when demo mode is off).</li>
+<li>Click <b>Recalculate &amp; Verify</b> first to show <code>MATCH</code> and both identical hashes.</li>
+<li>Click <b>Tamper (demo)</b>. The backend appends a marker to the stored artifact, then verification runs automatically and shows <code>MISMATCH</code> with two different hashes.</li>
+<li>Click <b>Restore (demo)</b>. The original bytes are copied back, verification runs again, and the result returns to <code>MATCH</code>.</li>
+<li>Point out that each verification is appended to the history table and the audit log, so the tamper attempt is itself recorded.</li>
+</ol>
+<div class="callout warn"><b>Operational safety.</b> The endpoints are gated: with <code>DEMO_MODE</code> unset or false they return HTTP 403, and the UI hides the buttons. Enable it only on the demo instance, and turn it off after judging. The operation genuinely modifies the stored file, so never use it on real evidence.</div>
+</div>
+
+<!-- ============================ 13. TEAM ============================ -->
+<div class="section">
+<h1>13. Team Contributions</h1>
+<table>
+<thead><tr><th style="width:26%">Member</th><th>Contribution (as documented in the project README)</th></tr></thead><tbody>
+<tr><td><b>Anay Deshmukh</b></td><td>Problem analysis, technical research, and solution planning.</td></tr>
+<tr><td><b>Rushikesh Chavan</b></td><td>Solution design, workflow planning, and evaluation.</td></tr>
+<tr><td><b>Dr. Vrushali Waghmare</b></td><td>Faculty project guide and academic mentor.</td></tr>
+</tbody></table>
+<div class="callout">
+<b>Tip for the "who did what" question.</b> Pair each role with a concrete artifact: problem framing and rule/threat research for Anay; architecture, pipeline, and evaluation for Rushikesh. Be ready to point at the rule engine, parsers, and integrity flow rather than speaking in generalities.
+</div>
+</div>
+
+<!-- ============================ 14. LIMITATIONS ============================ -->
+<div class="section">
+<h1>14. Limitations and Roadmap</h1>
+<h2>14.1 Known limitations (state them confidently)</h2>
+<table>
+<thead><tr><th style="width:30%">Limitation</th><th>Impact / mitigation</th></tr></thead><tbody>
+<tr><td>Deterministic keyword rules, no ML or confidence score</td><td>Can produce false positives and misses unusual patterns; mitigated by traceable event IDs and bounded payloads</td></tr>
+<tr><td>Fixed thresholds (3 failures, 10 for CRITICAL, 19:00-07:00 UTC)</td><td>Not tuned per environment; a windowed and configurable rule set is the next step</td></tr>
+<tr><td>No native Windows EVTX or Sysmon</td><td>Windows data can arrive via CSV/JSON/CEF/LEEF; native parser is roadmap</td></tr>
+<tr><td>No dedicated impossible-travel, DDoS-rate, or exfiltration rules</td><td>Correlated manually from raw evidence; proposed rules R8-R15 in Section 7</td></tr>
+<tr><td>No authentication/RBAC; audit actor is not a verified identity</td><td>Hardening: RBAC, signed append-only audit, WORM storage</td></tr>
+<tr><td>Single-hash integrity only</td><td>Detects post-acquisition change but not a privileged attacker rewriting the baseline; add hash chain, signatures, external timestamps</td></tr>
+<tr><td>SQLite on free hosting</td><td>Good for the demo; PostgreSQL for production concurrency and scale</td></tr>
+<tr><td>Single-node, no distributed ingestion</td><td>Sufficient for case-sized data; horizontal ingestion is future work</td></tr>
+</tbody></table>
+
+<h2>14.2 Roadmap (good answer to "what next?")</h2>
+<ol>
+<li>Native EVTX/Sysmon and CloudTrail parsers mapped into the existing category vocabulary.</li>
+<li>Sliding-window, configurable correlation rules; impossible-travel and transaction-velocity rules for the payment module.</li>
+<li>Hash chain over append-only audit and evidence segments; digital signatures; RFC 3161 timestamps; WORM storage.</li>
+<li>RBAC, verified actor identity, dual control, and separation of duties.</li>
+<li>Offline verification tool and signed report manifests.</li>
+<li>PostgreSQL, background workers, and multi-tenant scaling.</li>
+<li>Confidence scoring and analyst feedback loop without losing explainability.</li>
+</ol>
+</div>
+
+<!-- ============================ 15. RAPID FIRE ============================ -->
+<div class="section">
+<h1>15. Rapid-Fire Answer Card</h1>
+<table>
+<thead><tr><th style="width:42%">Question</th><th>One-line answer</th></tr></thead><tbody>
+<tr><td>What is an incident timeline?</td><td>One ordered, cross-source reconstruction of events on a single UTC time base.</td></tr>
+<tr><td>Why is it important?</td><td>It establishes sequence, scope, dwell time, and a defensible narrative.</td></tr>
+<tr><td>What evidence do you collect?</td><td>Sealed raw logs, SHA-256, parsed events, conversion assumptions, alerts with event IDs, audit and verification history, reports.</td></tr>
+<tr><td>Why SHA-256?</td><td>Bit-for-bit integrity since acquisition; detects any post-collection change.</td></tr>
+<tr><td>Log vs report?</td><td>A log is raw input evidence; a report is the investigator's structured interpretation of it.</td></tr>
+<tr><td>Which attacks?</td><td>Brute force, credential compromise, spraying, web recon, privilege escalation, exploitation fallout, after-hours activity.</td></tr>
+<tr><td>How do you detect tampering?</td><td>Recompute SHA-256 and compare to the stored baseline; mismatch is recorded and audited.</td></tr>
+<tr><td>How do you handle clock skew?</td><td>Explicit per-source offset and timezone; original retained; status marked <code>CLOCK_SKEW_ADJUSTED</code>.</td></tr>
+<tr><td>What if logs are deleted?</td><td>Pivot to firewall, proxy, VPN, cloud, and backups; treat log deletion as an event; prevent via off-host logging.</td></tr>
+<tr><td>What if the investigator tampers?</td><td>Hash mismatch plus audit trail today; RBAC, signed append-only audit, WORM, dual control as hardening.</td></tr>
+<tr><td>What if your platform is hacked?</td><td>Independent verification via signed manifests, external timestamps, signed reports, and an offline verifier.</td></tr>
+<tr><td>Why these rules?</td><td>They are explainable, deterministic, and map to real attack stages; every alert is traceable to events.</td></tr>
+<tr><td>How do you know it is correct?</td><td>Positive and negative tests, deterministic output, scenario calibration, and full traceability; not ground-truth ML.</td></tr>
+<tr><td>Why Linux first?</td><td>Text logs, server prevalence, and SSH/sudo attacks; Windows EVTX is an adapter, not a redesign.</td></tr>
+<tr><td>Why this stack?</td><td>Fast to build, typed, streamable, low-ops, and forensics-friendly; portable to PostgreSQL and containers.</td></tr>
+<tr><td>Strongest USP?</td><td>Uncertainty is treated as first-class evidence, and every finding is traceable and custody-backed.</td></tr>
+</tbody></table>
+<div class="callout good" style="margin-top:12px">
+<b>Closing sentence for judges.</b> "VIGILANCE does not pretend to be a SIEM. It is a compact, forensically honest investigation layer that turns messy multi-source logs into a verifiable timeline, explains every alert, and produces a report you can defend."
+</div>
+</div>
+
+<!-- ============================ 16. TECHNICAL DOSSIER ============================ -->
+<div class="section">
+<h1>16. Complete Technical Dossier</h1>
+<p>This section is the reference sheet for any technical question about what the project is built with, how it is organised, and what has actually been measured. Use the exact numbers; do not invent new ones.</p>
+
+<h2>16.1 Exact stack and versions</h2>
+<div class="grid2">
+<div>
+<h3>Backend</h3>
+<table>
+<thead><tr><th style="width:52%">Component</th><th>Version</th></tr></thead><tbody>
+<tr><td>Python runtime</td><td>3.11 (python:3.11-slim)</td></tr>
+<tr><td>FastAPI</td><td>0.115.0</td></tr>
+<tr><td>Uvicorn (standard)</td><td>0.30.6</td></tr>
+<tr><td>SQLAlchemy</td><td>2.0.35</td></tr>
+<tr><td>Pydantic / settings</td><td>2.9.2 / 2.5.2</td></tr>
+<tr><td>python-multipart</td><td>0.0.12</td></tr>
+<tr><td>pandas</td><td>2.2.3</td></tr>
+<tr><td>ReportLab</td><td>4.2.2</td></tr>
+<tr><td>python-dateutil</td><td>2.9.0</td></tr>
+<tr><td>pytz</td><td>2024.2</td></tr>
+<tr><td>aiofiles / httpx</td><td>24.1.0 / 0.27.2</td></tr>
+<tr><td>pytest / pytest-asyncio</td><td>8.3.3 / 0.24.0</td></tr>
+</tbody></table>
+</div>
+<div>
+<h3>Frontend and infrastructure</h3>
+<table>
+<thead><tr><th style="width:52%">Component</th><th>Version / choice</th></tr></thead><tbody>
+<tr><td>React / React DOM</td><td>19.3.1</td></tr>
+<tr><td>TypeScript</td><td>~7.0.2</td></tr>
+<tr><td>Vite</td><td>8.3.5</td></tr>
+<tr><td>Tailwind CSS</td><td>4.3.3 (+ Vite plugin)</td></tr>
+<tr><td>Recharts</td><td>3.10.1</td></tr>
+<tr><td>axios</td><td>1.21.0</td></tr>
+<tr><td>react-router-dom</td><td>7.18.5</td></tr>
+<tr><td>lucide-react</td><td>1.64.0</td></tr>
+<tr><td>react-hot-toast</td><td>2.6.1</td></tr>
+<tr><td>date-fns</td><td>4.4.0</td></tr>
+<tr><td>Linter</td><td>oxlint 1.89.0</td></tr>
+<tr><td>Build / runtime</td><td>Node 22 Alpine, pnpm 9</td></tr>
+<tr><td>Deployment</td><td>Docker, Render (Singapore, free)</td></tr>
+</tbody></table>
+</div>
+</div>
+
+<h2>16.2 Module map (what lives where)</h2>
+<table>
+<thead><tr><th style="width:36%">Path</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td><code>app/main.py</code></td><td>FastAPI app, router registration, static frontend mount, health endpoints</td></tr>
+<tr><td><code>app/config.py</code></td><td>Settings via pydantic-settings and environment variables</td></tr>
+<tr><td><code>app/database.py</code></td><td>Engine, session factory, declarative Base</td></tr>
+<tr><td><code>app/models/models.py</code></td><td>Nine ORM tables and indexes</td></tr>
+<tr><td><code>app/schemas/schemas.py</code></td><td>Request/response contracts and validation</td></tr>
+<tr><td><code>app/api/*.py</code></td><td>Seven routers: investigations, evidence, events, analysis, reports, triage, demo</td></tr>
+<tr><td><code>services/ingestion/ingestor.py</code></td><td>Streaming parse orchestration, batched inserts, job counters, audit</td></tr>
+<tr><td><code>services/parsing/</code></td><td>Base parser, registry, syslog, Apache, CSV, JSON, generic CEF/LEEF/logfmt</td></tr>
+<tr><td><code>services/normalization/</code></td><td>Event categorization, severity normalization, UTC timestamp conversion and skew</td></tr>
+<tr><td><code>services/analysis/rule_engine.py</code></td><td>Seven correlation rules and alert persistence</td></tr>
+<tr><td><code>services/timeline/timeline_builder.py</code></td><td>Chronological cross-source ordering and pagination</td></tr>
+<tr><td><code>services/reporting/</code></td><td>PDF (ReportLab), CSV, and JSON report generators</td></tr>
+<tr><td><code>services/triage/</code></td><td>Human triage estimator and comparison service</td></tr>
+<tr><td><code>services/hashing/hasher.py</code></td><td>SHA-256 helpers used by upload and verification</td></tr>
+<tr><td><code>services/cache.py</code></td><td>Thread-safe in-process TTL cache for read aggregates</td></tr>
+<tr><td><code>frontend/src/pages/</code></td><td>Dashboard, Investigations, Detail, LogIngestion, Evidence, Timeline, Analysis, Integrity, Reports, Triage, Settings</td></tr>
+</tbody></table>
+
+<h2>16.3 Data model (nine tables)</h2>
+<table>
+<thead><tr><th style="width:24%">Table</th><th>Key content and purpose</th></tr></thead><tbody>
+<tr><td><code>investigations</code></td><td>Case id, name, description, category, status (ACTIVE/CLOSED/ARCHIVED), timestamps</td></tr>
+<tr><td><code>evidence_files</code></td><td>Case link, original/stored filename, size, SHA-256, source system/category, format, timezone hint, processing status</td></tr>
+<tr><td><code>events</code></td><td>Case and evidence link, original and normalized timestamp, timestamp status, type, category, user, source/dest IP, severity, description, raw record, parsing status, extra JSON; seven composite indexes</td></tr>
+<tr><td><code>integrity_verifications</code></td><td>Each check: original hash, recalculated hash, MATCH/MISMATCH/ERROR, notes, time</td></tr>
+<tr><td><code>processing_jobs</code></td><td>Job lifecycle, started/completed, totals, parsed OK/partial/failed, missing timestamps, error JSON</td></tr>
+<tr><td><code>detection_alerts</code></td><td>Rule name, severity, explanation, event IDs (JSON), IPs, usernames, alert type, time</td></tr>
+<tr><td><code>investigation_reports</code></td><td>Format, file path, generated time, file size</td></tr>
+<tr><td><code>audit_logs</code></td><td>Action, actor, timestamp, JSON details, optional case/evidence link</td></tr>
+<tr><td><code>triage_measurements</code></td><td>MANUAL vs VIGILANCE measurements: method, scenario, start/end, duration, events, records, notes</td></tr>
+</tbody></table>
+
+<h2>16.4 API surface (all under <code>/api</code> unless noted)</h2>
+<table>
+<thead><tr><th style="width:20%">Group</th><th>Endpoints</th></tr></thead><tbody>
+<tr><td>Health</td><td><code>GET /health</code>, <code>GET /api/health</code></td></tr>
+<tr><td>Investigations</td><td><code>POST/GET /investigations</code>, <code>GET/PUT/DELETE /investigations/{id}</code>, <code>POST /investigations/{id}/archive</code>, <code>GET /dashboard/stats</code></td></tr>
+<tr><td>Evidence</td><td><code>POST /evidence/upload</code>, <code>GET /evidence</code>, <code>GET /evidence/{id}</code>, <code>GET /evidence/{id}/download</code>, <code>POST /evidence/{id}/verify</code>, <code>GET /evidence/{id}/verifications</code>, <code>GET /investigations/{id}/evidence</code>, <code>GET /processing-jobs/{id}</code></td></tr>
+<tr><td>Events and timeline</td><td><code>GET /investigations/{id}/events</code>, <code>GET /investigations/{id}/timeline</code>, <code>GET /events/{id}</code>, <code>GET /investigations/{id}/processing-summary</code></td></tr>
+<tr><td>Analysis</td><td><code>POST /investigations/{id}/analyze</code>, <code>GET /investigations/{id}/alerts</code>, <code>GET /alerts/{id}</code></td></tr>
+<tr><td>Reports</td><td><code>POST /investigations/{id}/report</code>, <code>GET /investigations/{id}/reports</code>, <code>GET /reports/{id}/download</code></td></tr>
+<tr><td>Triage</td><td><code>POST /investigations/{id}/triage</code>, <code>GET /investigations/{id}/triage</code>, <code>GET /investigations/{id}/triage/comparison</code>, <code>GET /investigations/{id}/triage/estimate</code></td></tr>
+<tr><td>Demo</td><td><code>GET /demo/scenarios</code>, <code>POST /demo/load-scenario</code></td></tr>
+</tbody></table>
+
+<h2>16.5 Configuration and environment</h2>
+<table>
+<thead><tr><th style="width:30%">Setting</th><th>Default / note</th></tr></thead><tbody>
+<tr><td><code>APP_NAME</code> / <code>APP_VERSION</code></td><td>VIGILANCE Digital Forensics Platform / 1.0.0</td></tr>
+<tr><td><code>DEBUG</code></td><td>false</td></tr>
+<tr><td><code>DATABASE_URL</code></td><td><code>sqlite:///.../vigilance.db</code>; in Docker <code>sqlite:////app/data/vigilance.db</code></td></tr>
+<tr><td><code>EVIDENCE_STORAGE_PATH</code></td><td>Evidence directory; <code>/app/data/evidence_storage</code> in Docker</td></tr>
+<tr><td><code>REPORTS_PATH</code></td><td>Report output directory; <code>/app/data/generated_reports</code></td></tr>
+<tr><td><code>SAMPLE_DATA_PATH</code></td><td>Demo scenarios; <code>/app/src/sample_data</code></td></tr>
+<tr><td><code>MAX_FILE_SIZE_MB</code></td><td>100 MB default upload cap</td></tr>
+<tr><td><code>ALLOWED_EXTENSIONS</code></td><td><code>.csv</code>, <code>.json</code>, <code>.log</code>, <code>.txt</code></td></tr>
+<tr><td><code>INGESTION_BATCH_SIZE</code></td><td>50000 (minimum 100)</td></tr>
+<tr><td><code>CORS_ORIGINS</code></td><td>Localhost 5173/3000 for development</td></tr>
+<tr><td><code>PORT</code></td><td>Uvicorn port, default 8000</td></tr>
+</tbody></table>
+
+<h2>16.6 Performance engineering and measured results</h2>
+<ul>
+<li><b>Streaming upload.</b> 1 MB chunks, incremental SHA-256; the full artifact is never loaded into memory.</li>
+<li><b>Background parsing.</b> A job is created, parsing runs in the background, and the UI polls <code>/api/processing-jobs/{job_id}</code>.</li>
+<li><b>Batched persistence.</b> Events are inserted in batches of <code>INGESTION_BATCH_SIZE</code> (default 50,000).</li>
+<li><b>Streaming rule scans.</b> Each rule selects only the columns it needs with <code>yield_per</code>, avoiding full ORM loads.</li>
+<li><b>Bounded alerts.</b> At most 200 event IDs, 200 IPs, 200 usernames per alert, and 100 alerts per rule.</li>
+<li><b>Indexes and cache.</b> Seven composite indexes on events; TTL cache of 10 s (investigation list), 15 s (dashboard), 30 s (processing summary), invalidated on writes.</li>
+</ul>
+<table>
+<thead><tr><th style="width:44%">Benchmark</th><th>Result</th></tr></thead><tbody>
+<tr><td>Largest tested log</td><td>70 MB <code>SSH.log</code>, 655,147 syslog lines</td></tr>
+<tr><td>Ingestion peak RSS</td><td>about 197 MB (versus about 2.5 GB for the earlier in-memory version)</td></tr>
+<tr><td>Full HTTP upload</td><td>134 s inside a 512 MiB container; Docker reported about 316 MiB</td></tr>
+<tr><td>Storage footprint</td><td>about 715 MB SQLite, about 117 MB transient WAL, about 71 MB sealed evidence</td></tr>
+<tr><td>Rule analysis</td><td>about 11 s and about 66 MB peak RSS on 655k events</td></tr>
+<tr><td>Investigation list</td><td>0.31 s cold / 0.002 s cached</td></tr>
+<tr><td>Dashboard stats</td><td>0.21 s cold / 0.002 s cached</td></tr>
+<tr><td>Processing summary</td><td>0.33 s cold / 0.003 s cached</td></tr>
+<tr><td>Event page and timeline page</td><td>about 0.05 s for 50 rows</td></tr>
+<tr><td>Full-text search</td><td>about 0.77 s</td></tr>
+<tr><td>Triage estimates (scenario 1/2/3)</td><td>about 24.8 / 14.1 / 46.0 manual minutes; measured pipeline 0.04 / 0.06 / 0.11 s</td></tr>
+</tbody></table>
+
+<h2>16.7 Test matrix (43 tests, 7 files)</h2>
+<table>
+<thead><tr><th style="width:34%">Test file</th><th style="width:10%">Count</th><th>Coverage</th></tr></thead><tbody>
+<tr><td><code>test_normalization.py</code></td><td>7</td><td>UTC, offsets, naive uncertainty, source timezone, epoch, syslog year, missing/invalid</td></tr>
+<tr><td><code>test_parsing.py</code></td><td>17</td><td>CSV, JSON/NDJSON, syslog streaming, Apache error/access, CEF, LEEF, logfmt, Fortinet KV, registry</td></tr>
+<tr><td><code>test_analysis.py</code></td><td>6</td><td>Rule thresholds, negative cases, payload caps</td></tr>
+<tr><td><code>test_api.py</code></td><td>5</td><td>Health, investigation lifecycle, demo list, triage comparison, cache invalidation</td></tr>
+<tr><td><code>test_hashing.py</code></td><td>4</td><td>Known digest, file bytes, empty file, modification detection</td></tr>
+<tr><td><code>test_streaming_ingestion.py</code></td><td>2</td><td>Batched persistence with clock skew, generic formats end to end</td></tr>
+<tr><td><code>test_human_estimator.py</code></td><td>2</td><td>Scaling with complexity, estimate unavailable without evidence</td></tr>
+</tbody></table>
+<p><b>Commands.</b> Backend: <code>cd src/backend &amp;&amp; python3 -m pytest -q</code> (43 passed). Frontend: <code>cd frontend &amp;&amp; npm run build</code> (tsc + Vite) and <code>npm run lint</code> (oxlint).</p>
+
+<h2>16.8 Engineering trade-offs (be ready to defend these)</h2>
+<table>
+<thead><tr><th style="width:26%">Decision</th><th style="width:37%">Trade-off</th><th>Why it is acceptable here</th></tr></thead><tbody>
+<tr><td>SQLite instead of PostgreSQL</td><td>Write concurrency and very large datasets are limited</td><td>Zero-ops demo, fast reads with indexes; swap via <code>DATABASE_URL</code> for production</td></tr>
+<tr><td>Deterministic rules instead of ML</td><td>No learning, fixed thresholds</td><td>Explainable, reproducible, auditable; ML is an assistive roadmap item</td></tr>
+<tr><td>Batch/background instead of live streaming</td><td>No real-time tailing</td><td>Correct for post-incident forensics and safe for large artifacts</td></tr>
+<tr><td>Single service instead of microservices</td><td>Limited independent scaling</td><td>One deployable image, simple demo, low cost</td></tr>
+<tr><td>Single SHA-256 baseline</td><td>Cannot stop a privileged attacker rewriting the baseline</td><td>Detects post-acquisition change; hash chain and signatures are roadmap</td></tr>
+<tr><td>Keyword categorization</td><td>Odd formats can be misclassified</td><td>Fast, predictable, and every event keeps its raw record for review</td></tr>
+</tbody></table>
+</div>
+
+<!-- ============================ 17. EXTENDED QA ============================ -->
+<div class="section">
+<h1>17. Extended Judge Q&amp;A Bank</h1>
+<p>Short, defensible answers to questions beyond the core brief. Use the honest version; it is stronger than overclaiming.</p>
+
+<h2>A. Problem, users, and value</h2>
+<table>
+<thead><tr><th style="width:4%">#</th><th style="width:30%">Question</th><th>Answer</th></tr></thead><tbody>
+<tr><td>1</td><td>What exact problem do you solve?</td><td>We unify heterogeneous logs into one honest timeline, prove evidence integrity, explain every alert with the events behind it, and produce a forensic report.</td></tr>
+<tr><td>2</td><td>Who is the user?</td><td>SOC analysts, incident responders, forensic investigators, and small teams or labs that cannot run a full SIEM.</td></tr>
+<tr><td>3</td><td>What is the measurable impact?</td><td>On our scenarios, auto-estimated manual triage is about 24.8 / 14.1 / 46.0 minutes versus a measured pipeline of 0.04 / 0.06 / 0.11 s; a 655k-event case analyses in about 11 s. These are workload estimates, not human trials.</td></tr>
+<tr><td>4</td><td>Why not just use Splunk or ELK?</td><td>They are powerful but heavy and expensive. We are a lightweight, custody-first reconstruction layer, not a SIEM replacement.</td></tr>
+<tr><td>5</td><td>What is genuinely novel?</td><td>Timestamp uncertainty as first-class evidence, auditable clock-skew correction, alerts traceable to event IDs, and custody plus report plus triage estimate in one small deployable app.</td></tr>
+<tr><td>6</td><td>How would this be commercialised?</td><td>On-prem or cloud deployment for forensic labs and SMBs, per-case or subscription pricing, API integration, and training. The lightweight footprint is the differentiator.</td></tr>
+<tr><td>7</td><td>Give the elevator pitch.</td><td>"Messy multi-source logs in, a verifiable and explainable incident timeline out, with evidence you can defend."</td></tr>
+</tbody></table>
+
+<h2>B. Architecture and engineering</h2>
+<table>
+<thead><tr><th style="width:4%">#</th><th style="width:30%">Question</th><th>Answer</th></tr></thead><tbody>
+<tr><td>8</td><td>Walk us through the architecture.</td><td>React/TypeScript SPA calls a FastAPI REST API. Routers delegate to services for ingestion, parsing, normalization, timeline, analysis, reporting, and triage. SQLAlchemy persists to SQLite, and sealed evidence lives on disk.</td></tr>
+<tr><td>9</td><td>Why FastAPI?</td><td>Typed Pydantic contracts, async support, automatic OpenAPI documentation, and minimal boilerplate; the docs are also a live QA aid.</td></tr>
+<tr><td>10</td><td>Why SQLite, and what happens at scale?</td><td>Zero-administration and fast indexed reads for a demo. For production we switch <code>DATABASE_URL</code> to PostgreSQL and add workers; SQLite write concurrency is the acknowledged limit.</td></tr>
+<tr><td>11</td><td>Why React and TypeScript?</td><td>Typed API contracts reduce integration bugs, components are reused across dashboard, timeline, alerts, and reports, and Vite keeps builds fast.</td></tr>
+<tr><td>12</td><td>What happens with a 1 GB log?</td><td>Upload and hashing are streamed and parsing is a background job, so memory stays bounded. But the 100 MB default cap, database growth, and parse time mean a 1 GB case needs PostgreSQL, longer retention planning, and possibly more workers.</td></tr>
+<tr><td>13</td><td>Two files with the same name?</td><td>Each upload gets a UUID stored filename, so originals do not collide; the original filename is kept as metadata.</td></tr>
+<tr><td>14</td><td>Do you deduplicate events?</td><td>Not yet by content. Re-uploading the same file creates another evidence record and duplicate events; alerts are cleared and regenerated on each analysis. Hash-based dedup is roadmap.</td></tr>
+<tr><td>15</td><td>How do background jobs work, and what if the server restarts?</td><td>The job row tracks status and counters, and the UI polls it. There is no resumable checkpoint, so a restart mid-parse can leave a job incomplete; the analyst re-uploads or re-runs.</td></tr>
+<tr><td>16</td><td>Why do you cache?</td><td>Read aggregates are expensive on large cases. A thread-safe TTL cache holds the investigation list for 10 s, dashboard for 15 s, and processing summary for 30 s, and is cleared on writes.</td></tr>
+<tr><td>17</td><td>How do you add a new log format?</td><td>Implement the parser interface, register it in the parser registry, and emit normalized events; existing rules and timeline then work unchanged.</td></tr>
+<tr><td>18</td><td>Why polling instead of WebSockets?</td><td>Parsing is a background job and progress changes slowly; polling is simpler and robust. Live streaming is a deliberate non-goal for post-incident forensics.</td></tr>
+</tbody></table>
+
+<h2>C. Forensics and integrity</h2>
+<table>
+<thead><tr><th style="width:4%">#</th><th style="width:30%">Question</th><th>Answer</th></tr></thead><tbody>
+<tr><td>19</td><td>What does SHA-256 not prove?</td><td>It does not prove the source was authentic, that the file was unchanged before upload, or that a privileged attacker cannot rewrite both file and baseline. It is not encryption.</td></tr>
+<tr><td>20</td><td>What if the log was modified before upload?</td><td>The system cannot detect it. You need trusted collection, source-side hashing, signed manifests, and secure transport. We state this boundary rather than hide it.</td></tr>
+<tr><td>21</td><td>How do you maintain chain of custody?</td><td>Sealed original, SHA-256 baseline, verification history, audit log, and generated report. Verified actor identity, RBAC, and WORM storage are the hardening steps.</td></tr>
+<tr><td>22</td><td>Explain the timestamp status model.</td><td>Every record is labeled UTC_CONFIRMED, OFFSET_CONVERTED, TIMEZONE_CONVERTED, SOURCE_TZ_USED, CLOCK_SKEW_ADJUSTED, SYSLOG_NO_YEAR, UNCERTAIN, MISSING, or INVALID. We never silently assume UTC.</td></tr>
+<tr><td>23</td><td>How do you handle daylight saving time?</td><td>Named-zone conversion via the tz database handles DST. Ambiguous or nonexistent local times require the correct source zone and are recorded as an explicit assumption.</td></tr>
+<tr><td>24</td><td>How do you order events with identical timestamps?</td><td>Deterministically by timestamp then event id (the rules already order by normalized timestamp then id), so the result is stable and reproducible.</td></tr>
+<tr><td>25</td><td>What about syslog lines with no year?</td><td>The investigator supplies a reference year; the record is marked SYSLOG_NO_YEAR so the inference is visible.</td></tr>
+<tr><td>26</td><td>What about malicious content or log injection?</td><td>Records are parsed as data, never executed; the React UI escapes output. Forged lines can still mislead rules, which is a source-trust and integrity problem, not a code-execution one.</td></tr>
+<tr><td>27</td><td>Are you compliant with ISO 27037 or NIST SP 800-86?</td><td>We follow their principles (identification, preservation, acquisition, examination, analysis, reporting) but we are not certified. Say "aligned", not "compliant".</td></tr>
+<tr><td>28</td><td>Is your report admissible in court?</td><td>The tool supports a defensible process, but admissibility is a legal determination. Signatures, external timestamps, verified custody, and expert testimony are still required.</td></tr>
+<tr><td>29</td><td>Encrypted or compressed logs?</td><td>They cannot be parsed directly. You must decrypt or decompress first; a decompression stage is a straightforward roadmap addition.</td></tr>
+</tbody></table>
+
+<h2>D. Detection and analysis</h2>
+<table>
+<thead><tr><th style="width:4%">#</th><th style="width:30%">Question</th><th>Answer</th></tr></thead><tbody>
+<tr><td>30</td><td>Why these seven rules?</td><td>They cover the common attack chain: initial access (1-3), discovery and exploitation (4), privilege escalation (5), impact (6), and timing anomaly (7). Each is explainable.</td></tr>
+<tr><td>31</td><td>How do you control false positives?</td><td>Thresholds, traceable event IDs, bounded payloads, and analyst review. Configurable, windowed thresholds are the next step. We do not claim a low FP rate.</td></tr>
+<tr><td>32</td><td>What is your false-positive rate?</td><td>Not measured; we have no labelled ground-truth dataset. Claiming a number would be dishonest. The design favours explainability over precision.</td></tr>
+<tr><td>33</td><td>Can attackers evade your rules?</td><td>Yes: staying under thresholds, deleting logs, changing formats, spoofing IPs, or encrypting traffic. Cross-case aggregation helps with slow attacks, but defense-in-depth is required.</td></tr>
+<tr><td>34</td><td>Why not machine learning?</td><td>Little labelled data, explainability requirements, and reproducibility for a demo. ML can assist scoring later, but deterministic rules are auditable.</td></tr>
+<tr><td>35</td><td>Do you detect impossible travel?</td><td>Not yet. Proposed rule R8 uses location/IP/ASN plus elapsed time; the current rules do not compute geo-velocity.</td></tr>
+<tr><td>36</td><td>Do you detect DDoS?</td><td>No dedicated rate rule. Firewall and web logs can be ingested and reconstructed in the timeline; a rate-based rule is roadmap.</td></tr>
+<tr><td>37</td><td>Do you detect data exfiltration?</td><td>No dedicated byte-volume rule. Firewall/proxy records can be reviewed and included; a proposed egress-volume rule is in Section 7.</td></tr>
+<tr><td>38</td><td>How do you handle different source timezones?</td><td>Per-source timezone and explicit skew, converted to UTC with a status; scenario_3 demonstrates IST plus a five-minute firewall skew.</td></tr>
+<tr><td>39</td><td>How do you prioritise alerts?</td><td>By severity, with Rule 1 escalating to CRITICAL at ten or more failures. There is no composite risk score yet; that is roadmap.</td></tr>
+<tr><td>40</td><td>Why deterministic instead of anomaly detection?</td><td>Determinism gives reproducibility and a defensible explanation for every alert, which matters more than novelty in a forensic context.</td></tr>
+</tbody></table>
+
+<h2>E. Scale, performance, and operations</h2>
+<table>
+<thead><tr><th style="width:4%">#</th><th style="width:30%">Question</th><th>Answer</th></tr></thead><tbody>
+<tr><td>41</td><td>What is the largest log you tested?</td><td>70 MB and 655,147 syslog lines.</td></tr>
+<tr><td>42</td><td>What is your memory usage?</td><td>About 197 MB peak during that ingestion and about 66 MB during rule analysis, versus about 2.5 GB for the earlier in-memory implementation.</td></tr>
+<tr><td>43</td><td>How fast are queries?</td><td>Investigation list 0.31 s cold / 0.002 s cached; dashboard 0.21 / 0.002; processing summary 0.33 / 0.003; 50-row pages about 0.05 s; full-text search about 0.77 s.</td></tr>
+<tr><td>44</td><td>How many events can you handle?</td><td>We have demonstrated 655k in one case. SQLite can hold millions, but storage and query time grow; PostgreSQL and archival are the production path.</td></tr>
+<tr><td>45</td><td>Multi-user and concurrency?</td><td>Not supported yet: no authentication, single-tenant assumption, and SQLite write serialisation. RBAC, PostgreSQL, and worker processes are roadmap.</td></tr>
+<tr><td>46</td><td>How is it deployed?</td><td>Multi-stage Docker image (Node build then Python runtime), single service on Render in Singapore with a <code>/health</code> check; locally uvicorn plus Vite.</td></tr>
+<tr><td>47</td><td>Backups, retention, and the free tier?</td><td>No retention or backup feature yet. The free Render filesystem should be treated as ephemeral, so a redeploy can reset data; production needs a persistent disk or managed database and object storage.</td></tr>
+</tbody></table>
+
+<h2>F. Security, legal, and privacy</h2>
+<table>
+<thead><tr><th style="width:4%">#</th><th style="width:30%">Question</th><th>Answer</th></tr></thead><tbody>
+<tr><td>48</td><td>How do you protect PII in logs?</td><td>Not yet. Logs can contain personal data, so field-level redaction, access control, and retention policies are required before real deployment.</td></tr>
+<tr><td>49</td><td>Is data encrypted?</td><td>Transport is HTTPS on Render. There is no application-level encryption at rest; that depends on the host and is a hardening item (AES-256, key management).</td></tr>
+<tr><td>50</td><td>Who can access evidence?</td><td>Currently anyone with the URL; there is no login or RBAC. This is the single most important pre-production fix, and we state it openly.</td></tr>
+<tr><td>51</td><td>Are you GDPR or DPDP compliant?</td><td>The design supports minimisation and retention in principle, but compliance depends on deployment controls, consent, and data-subject processes. We are not certified.</td></tr>
+<tr><td>52</td><td>What if the platform is compromised?</td><td>Use signed evidence manifests, external timestamps, signed reports, and an offline verifier so verification does not trust the platform. These are documented next steps.</td></tr>
+<tr><td>53</td><td>What about an insider investigator?</td><td>Hash verification plus audit history today; RBAC, append-only signed audit, WORM storage, and dual control are needed for a real insider threat model.</td></tr>
+<tr><td>54</td><td>Data residency?</td><td>The deploy region is selectable (currently Singapore); for India-specific cases, choose an India region or on-premise deployment.</td></tr>
+<tr><td>55</td><td>Is it open source / licensed?</td><td>There is no explicit LICENSE file yet; one should be added before distribution. The parser and rule architecture is suitable for open extension.</td></tr>
+</tbody></table>
+
+<h2>G. Demo, team, and curveballs</h2>
+<table>
+<thead><tr><th style="width:4%">#</th><th style="width:30%">Question</th><th>Answer</th></tr></thead><tbody>
+<tr><td>56</td><td>What is the most impressive part?</td><td>The combination of timestamp honesty, provable custody, and a full ingest-to-report pipeline that handled 655k events in a small container.</td></tr>
+<tr><td>57</td><td>What is the biggest weakness?</td><td>No authentication/RBAC and single-hash integrity against a privileged attacker. We surface these and have a concrete hardening plan.</td></tr>
+<tr><td>58</td><td>What would you add with more time?</td><td>Native EVTX/Sysmon and CloudTrail, windowed configurable rules, impossible-travel and payment-velocity rules, hash chain plus signatures and WORM storage, and RBAC.</td></tr>
+<tr><td>59</td><td>Did you use AI or ML?</td><td>The product contains no ML or LLM; detection is deterministic and rule-based. If your development process used assistants, say so honestly, but do not call the product AI-powered.</td></tr>
+<tr><td>60</td><td>What if the live demo fails?</td><td>Fall back to a local Docker or uvicorn instance with a preloaded case, and have screenshots or a short recording. Never debug live in front of judges for more than a few seconds.</td></tr>
+<tr><td>61</td><td>What did each member do?</td><td>Anay: problem analysis, technical research, solution planning. Rushikesh: solution design, workflow planning, evaluation. Point to concrete artifacts (parsers, rules, integrity flow, UI) rather than titles.</td></tr>
+<tr><td>62</td><td>Why should you win?</td><td>We solve the stated problem end to end, handle real scale, and add forensic rigour (uncertainty, custody, traceability) instead of only a UI. We also know and state our limits.</td></tr>
+</tbody></table>
+
+<h2>17.1 How to answer a question you do not know</h2>
+<div class="callout">
+<ol>
+<li><b>Restate</b> the question in one line to show you understood it.</li>
+<li><b>Answer what exists</b> and cite the component or file.</li>
+<li><b>State the limitation</b> in one sentence; do not bluff.</li>
+<li><b>Give the concrete next step</b> (the roadmap item).</li>
+<li><b>Never invent a benchmark or a compliance claim.</b></li>
+</ol>
+</div>
+</div>
+
+<!-- ============================ 18. NUMBERS ============================ -->
+<div class="section">
+<h1>18. Numbers to Remember and Claims Discipline</h1>
+
+<h2>18.1 Numbers cheat sheet</h2>
+<table>
+<thead><tr><th style="width:44%">Metric</th><th>Value</th></tr></thead><tbody>
+<tr><td>Detection rules</td><td>7</td></tr>
+<tr><td>Database tables</td><td>9</td></tr>
+<tr><td>API routers / endpoints</td><td>7 / about 31 (plus 2 health)</td></tr>
+<tr><td>Parser families</td><td>5 native (syslog, Apache error, Apache access, CSV, JSON/NDJSON) plus generic CEF, LEEF, logfmt</td></tr>
+<tr><td>Backend tests / test files</td><td>43 / 7</td></tr>
+<tr><td>Default upload cap</td><td>100 MB</td></tr>
+<tr><td>Ingestion batch size</td><td>50,000 events</td></tr>
+<tr><td>Alert payload caps</td><td>200 event IDs, 200 IPs, 200 usernames; 100 alerts per rule</td></tr>
+<tr><td>Largest tested case</td><td>70 MB, 655,147 lines</td></tr>
+<tr><td>Ingestion peak memory</td><td>about 197 MB</td></tr>
+<tr><td>Analysis peak memory</td><td>about 66 MB</td></tr>
+<tr><td>Upload time in 512 MiB container</td><td>134 s (Docker about 316 MiB)</td></tr>
+<tr><td>Analysis time on 655k events</td><td>about 11 s</td></tr>
+<tr><td>Storage for that case</td><td>about 715 MB DB, 117 MB WAL, 71 MB evidence</td></tr>
+<tr><td>Cache TTLs</td><td>10 s / 15 s / 30 s</td></tr>
+<tr><td>Scenario triage estimates</td><td>about 24.8 / 14.1 / 46.0 manual minutes</td></tr>
+<tr><td>Measured pipeline durations</td><td>0.04 / 0.06 / 0.11 s</td></tr>
+<tr><td>Synthetic scenarios</td><td>3 (brute force, web recon, multi-source timezone/skew)</td></tr>
+</tbody></table>
+
+<h2>18.2 Claims discipline: say it safely</h2>
+<table>
+<thead><tr><th style="width:24%">Tempting claim</th><th style="width:38%">Say this instead</th><th>Why</th></tr></thead><tbody>
+<tr><td>"Tamper-proof evidence"</td><td>"Tamper-evident since acquisition"</td><td>Single hashes detect change but do not prevent it</td></tr>
+<tr><td>"Real-time monitoring"</td><td>"Background ingestion with polling; designed for post-incident analysis"</td><td>There is no live tail or streaming</td></tr>
+<tr><td>"AI-powered detection"</td><td>"Deterministic, explainable correlation rules"</td><td>No ML or LLM in the product</td></tr>
+<tr><td>"Court-admissible reports"</td><td>"Reports that support a chain-of-custody process"</td><td>Admissibility is a legal decision</td></tr>
+<tr><td>"Handles any size"</td><td>"Tested at 70 MB and 655k events; scales with PostgreSQL"</td><td>State the tested boundary</td></tr>
+<tr><td>"Fully secure / multi-user"</td><td>"Integrity-focused prototype; authentication and RBAC are roadmap"</td><td>No auth in the current build</td></tr>
+<tr><td>"Detects all attacks"</td><td>"Detects seven correlated attack patterns"</td><td>Scope honesty</td></tr>
+<tr><td>"Blockchain-secured"</td><td>"SHA-256 baselines; hash chain and signing are planned"</td><td>No blockchain is used</td></tr>
+<tr><td>"Prevents attacks"</td><td>"Investigates and reconstructs incidents"</td><td>It is a forensic tool, not a firewall</td></tr>
+<tr><td>"GDPR compliant"</td><td>"Privacy-aware design; compliance depends on deployment controls"</td><td>No certification or DSR features</td></tr>
+</tbody></table>
+
+<h2>18.3 Opening and closing lines</h2>
+<div class="callout good">
+<b>Open with:</b> "Logs from different systems disagree about time, format, and even whether they exist. VIGILANCE turns them into one verifiable timeline and proves the evidence was not changed."<br><br>
+<b>Close with:</b> "We are not replacing a SIEM. We are the forensically honest reconstruction layer a small team can deploy, verify, and defend - and we can show exactly which raw events produced every alert."
+</div>
+
+<h2>18.4 Final pre-presentation checklist</h2>
+<ul>
+<li>Confirm the deployed build is current: open <code>/openapi.json</code> and check that <code>/investigations/{id}/triage/estimate</code> exists.</li>
+<li>Dry-run the tamper and restore sequence; have a local Docker or uvicorn fallback ready.</li>
+<li>Memorise the 7 rules, 9 tables, 43 tests, 655,147 events, and the three scenario numbers.</li>
+<li>Keep the honesty sentences ready: no auth/RBAC, single-hash integrity, no native EVTX, no ML.</li>
+<li>Know which questions map to Sections 2 and 3, and which map to Sections 16 and 17.</li>
+</ul>
+</div>
+
+</body>
+</html>

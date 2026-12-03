@@ -7,12 +7,16 @@ import {
   HardDrive,
   RefreshCw,
   FileCode,
-  Bug,
-  RotateCcw,
+  Link2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { investigationsApi, evidenceApi, demoApi } from '../services/api';
-import type { Investigation, EvidenceFile, IntegrityVerification as VerificationType } from '../types';
+import { investigationsApi, evidenceApi, integrityApi } from '../services/api';
+import type {
+  Investigation,
+  EvidenceFile,
+  IntegrityVerification as VerificationType,
+  IntegrityChainResult,
+} from '../types';
 import { Card, CardHeader } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Select } from '../components/ui/Select';
@@ -37,16 +41,7 @@ export const IntegrityVerificationPage: React.FC = () => {
   // Verification history
   const [history, setHistory] = useState<VerificationType[]>([]);
 
-  // Demo-only tamper simulation controls
-  const [demoMode, setDemoMode] = useState(false);
-  const [demoBusy, setDemoBusy] = useState<string | null>(null);
-
-  useEffect(() => {
-    demoApi
-      .status()
-      .then((res) => setDemoMode(Boolean(res.data?.demo_mode)))
-      .catch(() => setDemoMode(false));
-  }, []);
+  const [chain, setChain] = useState<IntegrityChainResult | null>(null);
 
   useEffect(() => {
     const fetchInvs = async () => {
@@ -68,12 +63,17 @@ export const IntegrityVerificationPage: React.FC = () => {
     if (!selectedInvId) {
       setEvidenceList([]);
       setHistory([]);
+      setChain(null);
       setLoading(false);
       return;
     }
     try {
       setLoading(true);
-      const res = await investigationsApi.getEvidence(selectedInvId);
+      const [res, chainRes] = await Promise.all([
+        investigationsApi.getEvidence(selectedInvId),
+        integrityApi.chain(selectedInvId),
+      ]);
+      setChain(chainRes.data);
       const evs = Array.isArray(res.data) ? res.data : [];
       setEvidenceList(evs);
 
@@ -98,6 +98,7 @@ export const IntegrityVerificationPage: React.FC = () => {
       toast.error('Failed to load evidence files for case');
       setEvidenceList([]);
       setHistory([]);
+      setChain(null);
     } finally {
       setLoading(false);
     }
@@ -128,34 +129,6 @@ export const IntegrityVerificationPage: React.FC = () => {
       toast.error('Verification failed to execute');
     } finally {
       setVerifyingId(null);
-    }
-  };
-
-  const handleDemoTamper = async (ev: EvidenceFile) => {
-    setDemoBusy(`${ev.id}:tamper`);
-    try {
-      await evidenceApi.demoTamper(ev.id);
-      toast('Demo tamper applied to the stored artifact', { icon: '!' });
-      await handleVerify(ev);
-    } catch (err) {
-      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      toast.error(detail || 'Demo tamper unavailable');
-    } finally {
-      setDemoBusy(null);
-    }
-  };
-
-  const handleDemoRestore = async (ev: EvidenceFile) => {
-    setDemoBusy(`${ev.id}:restore`);
-    try {
-      await evidenceApi.demoRestore(ev.id);
-      toast.success('Original artifact restored from demo backup');
-      await handleVerify(ev);
-    } catch (err) {
-      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      toast.error(detail || 'Demo restore unavailable');
-    } finally {
-      setDemoBusy(null);
     }
   };
 
@@ -190,6 +163,47 @@ export const IntegrityVerificationPage: React.FC = () => {
           </Select>
         </div>
       </div>
+
+      {chain && (
+        <Card className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div
+                className={`p-2 rounded border ${
+                  chain.verified
+                    ? 'bg-emerald-950/60 border-emerald-800 text-emerald-400'
+                    : 'bg-red-950/60 border-red-800 text-red-400'
+                }`}
+              >
+                <Link2 className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-slate-200">
+                    AUDIT CHAIN
+                  </h2>
+                  <Badge
+                    variant={chain.verified ? 'MATCH' : 'MISMATCH'}
+                    label={chain.verified ? 'VERIFIED' : 'BROKEN'}
+                    size="sm"
+                  />
+                </div>
+                <p className="text-xs text-slate-400 font-mono mt-0.5">
+                  {chain.record_count} chained records · head {chain.head_hash.slice(0, 16)}…
+                </p>
+              </div>
+            </div>
+            {chain.evidence_mismatches.length > 0 && (
+              <Badge variant="MISMATCH" label={`${chain.evidence_mismatches.length} HASH ISSUES`} size="sm" />
+            )}
+          </div>
+          {chain.evidence_mismatches.length > 0 && (
+            <div className="bg-red-950/30 border border-red-900/60 rounded p-3 text-xs font-mono text-red-300">
+              {chain.evidence_mismatches.join(' · ')}
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* Verification Result Panel if available */}
       {activeResult && activeFile && (
@@ -296,28 +310,6 @@ export const IntegrityVerificationPage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
-                    {demoMode && (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          loading={demoBusy === `${ev.id}:tamper`}
-                          icon={<Bug className="w-3.5 h-3.5" />}
-                          onClick={() => handleDemoTamper(ev)}
-                        >
-                          Tamper (demo)
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          loading={demoBusy === `${ev.id}:restore`}
-                          icon={<RotateCcw className="w-3.5 h-3.5" />}
-                          onClick={() => handleDemoRestore(ev)}
-                        >
-                          Restore (demo)
-                        </Button>
-                      </>
-                    )}
                     <Button
                       size="sm"
                       variant="outline"

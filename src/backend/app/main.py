@@ -17,7 +17,13 @@ from app.api import (
     reports,
     triage,
     demo,
+    live,
+    ai,
+    assistant,
+    integrity,
 )
+from app.services.ai.threat_ai import ThreatAIService
+from app.services.live.live_service import live_worker
 
 
 @asynccontextmanager
@@ -33,13 +39,18 @@ async def lifespan(app: FastAPI):
     # 2. Initialize database tables
     init_db()
 
+    ai_status = ThreatAIService.instance().status()
+    live_worker.start()
+
     print(f"[VIGILANCE] Forensic platform initialized.")
     print(f"[VIGILANCE] Evidence Storage : {evidence_dir.resolve()}")
     print(f"[VIGILANCE] Reports Directory: {reports_dir.resolve()}")
     print(f"[VIGILANCE] Database URL     : {settings.DATABASE_URL}")
+    print(f"[VIGILANCE] Local AI         : {ai_status['model']} ({ai_status['training_samples']} samples)")
 
     yield
 
+    live_worker.stop()
     print("[VIGILANCE] Shutting down forensic platform.")
 
 
@@ -73,6 +84,10 @@ app.include_router(analysis.router, prefix="/api")
 app.include_router(reports.router, prefix="/api")
 app.include_router(triage.router, prefix="/api")
 app.include_router(demo.router, prefix="/api")
+app.include_router(live.router, prefix="/api")
+app.include_router(ai.router, prefix="/api")
+app.include_router(assistant.router, prefix="/api")
+app.include_router(integrity.router, prefix="/api")
 
 
 @app.get("/health", tags=["Health"])

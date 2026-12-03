@@ -29,5 +29,5 @@
     "scenario.json",
     "scenario_metadata.json"
   ],
-  "alert_note": "Expected detections are investigative findings; the rule engine aggregates them into 2 alerts: RECONNAISSANCE_OR_EXPLOITATION and SYSTEM_INSTABILITY_OR_ATTACK_IMPACT."
+  "alert_note": "Expected detections are investigative findings; the trained model groups them into model-based alerts."
 }

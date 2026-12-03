@@ -1,6 +1,9 @@
 """Database engine, session management, and base declarative class."""
 
-from sqlalchemy import create_engine, event
+import hashlib
+import json
+
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 from app.config import DATABASE_URL
 
@@ -60,8 +63,88 @@ def _ensure_indexes():
                 logger.warning("Could not create index %s: %s", index.name, exc)
 
 
+def _ensure_columns():
+    """Add columns introduced after the initial schema without dropping data."""
+    import logging
+
+    logger = logging.getLogger(__name__)
+    inspector = inspect(engine)
+    upgrades = {
+        "audit_logs": {
+            "sequence": "INTEGER",
+            "prev_hash": "VARCHAR(64)",
+            "record_hash": "VARCHAR(64)",
+        },
+        "events": {
+            "ai_category": "VARCHAR(100)",
+            "ai_confidence": "FLOAT",
+            "anomaly_score": "FLOAT",
+            "detection_outcome": "VARCHAR(50)",
+            "detection_explanation": "TEXT",
+        },
+    }
+    for table_name, columns in upgrades.items():
+        if table_name not in inspector.get_table_names():
+            continue
+        existing = {column["name"] for column in inspector.get_columns(table_name)}
+        for column_name, column_type in columns.items():
+            if column_name in existing:
+                continue
+            try:
+                with engine.begin() as connection:
+                    connection.execute(
+                        text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_type}")
+                    )
+            except Exception as exc:
+                logger.warning("Could not add %s.%s: %s", table_name, column_name, exc)
+
+
+def _backfill_audit_chain():
+    """Seal audit rows that existed before the tamper-evident chain was introduced."""
+    import logging
+
+    from app.models.models import AuditLog
+
+    logger = logging.getLogger(__name__)
+    db = SessionLocal()
+    try:
+        records = (
+            db.query(AuditLog)
+            .order_by(AuditLog.timestamp.asc(), AuditLog.id.asc())
+            .all()
+        )
+        previous_hash = "0" * 64
+        for sequence, record in enumerate(records, start=1):
+            if record.sequence is not None and record.record_hash:
+                previous_hash = record.record_hash
+                continue
+            record.sequence = sequence
+            record.prev_hash = previous_hash
+            payload = {
+                "sequence": record.sequence,
+                "prev_hash": record.prev_hash,
+                "investigation_id": record.investigation_id,
+                "evidence_id": record.evidence_id,
+                "action": record.action,
+                "actor": record.actor,
+                "timestamp": record.timestamp.isoformat() if record.timestamp else None,
+                "details": record.details,
+            }
+            canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+            record.record_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+            previous_hash = record.record_hash
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        logger.warning("Could not backfill audit chain: %s", exc)
+    finally:
+        db.close()
+
+
 def init_db():
-    """Initialize database tables and apply additive index upgrades."""
+    """Initialize database tables and apply additive schema upgrades."""
     import app.models.models  # noqa: F401
     Base.metadata.create_all(bind=engine)
+    _ensure_columns()
+    _backfill_audit_chain()
     _ensure_indexes()

@@ -46,6 +46,11 @@ def _event_to_response(e: Event) -> EventResponse:
         raw_record=e.raw_record,
         parsing_status=e.parsing_status,
         extra_fields=extra,
+        ai_category=e.ai_category,
+        ai_confidence=e.ai_confidence,
+        anomaly_score=e.anomaly_score,
+        detection_outcome=e.detection_outcome,
+        detection_explanation=e.detection_explanation,
     )
 
 

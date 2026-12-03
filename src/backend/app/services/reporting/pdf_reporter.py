@@ -43,6 +43,12 @@ def generate_pdf_report(investigation_id: str, db: Session) -> InvestigationRepo
         .all()
     )
     alerts = db.query(DetectionAlert).filter(DetectionAlert.investigation_id == investigation_id).all()
+    from app.services.ai.hybrid_engine import status as hybrid_status
+    model = hybrid_status()
+    outcome_counts = {}
+    for e in events:
+        o = e.detection_outcome or "Unscored"
+        outcome_counts[o] = outcome_counts.get(o, 0) + 1
 
     reports_dir = Path(settings.REPORTS_PATH)
     reports_dir.mkdir(parents=True, exist_ok=True)
@@ -209,11 +215,11 @@ def generate_pdf_report(investigation_id: str, db: Session) -> InvestigationRepo
     story.append(Spacer(1, 14))
 
     # 5. Detection Alerts Summary
-    story.append(Paragraph(f"3. Detection & Correlation Alerts ({len(alerts)} Detected)", heading2_style))
+    story.append(Paragraph(f"3. Model Detection Alerts ({len(alerts)} Detected)", heading2_style))
     alert_rows = [
         [
             Paragraph("Severity", table_header_style),
-            Paragraph("Rule Name", table_header_style),
+            Paragraph("Detector", table_header_style),
             Paragraph("Explanation", table_header_style),
             Paragraph("Involved Entities", table_header_style),
         ]
@@ -250,27 +256,32 @@ def generate_pdf_report(investigation_id: str, db: Session) -> InvestigationRepo
     timeline_rows = [
         [
             Paragraph("UTC Timestamp", table_header_style),
-            Paragraph("Status", table_header_style),
+            Paragraph("Outcome/Conf", table_header_style),
             Paragraph("Category", table_header_style),
             Paragraph("Source IP", table_header_style),
             Paragraph("User", table_header_style),
-            Paragraph("Description", table_header_style),
+            Paragraph("Description / Explanation", table_header_style),
         ]
     ]
     for e in events[:30]:
+        conf = f"{(e.ai_confidence or 0)*100:.0f}%"
+        an = f"{(e.anomaly_score or 0)*100:.0f}%"
+        out = e.detection_outcome or "Unscored"
+        desc = (e.description or "")[:55]
+        expl = (e.detection_explanation or "")[:80]
         timeline_rows.append([
             Paragraph(e.normalized_timestamp.strftime("%Y-%m-%d %H:%M:%S") if e.normalized_timestamp else "UNCERTAIN", table_cell_style),
-            Paragraph(e.timestamp_status[:12], code_style),
-            Paragraph(e.event_category, table_cell_style),
+            Paragraph(f"{out}<br/>C:{conf} A:{an}", code_style),
+            Paragraph(e.ai_category or e.event_category or "-", table_cell_style),
             Paragraph(e.source_ip or "-", code_style),
             Paragraph(e.username or "-", table_cell_style),
-            Paragraph((e.description or "")[:70], table_cell_style),
+            Paragraph(f"{desc}<br/><font color='#475569'>{expl}</font>", table_cell_style),
         ])
 
     if len(timeline_rows) == 1:
         timeline_rows.append([Paragraph("No parsed timeline events recorded.", table_cell_style)] * 6)
 
-    timeline_table = Table(timeline_rows, colWidths=[100, 70, 90, 80, 60, 140])
+    timeline_table = Table(timeline_rows, colWidths=[88, 72, 82, 68, 52, 178])
     timeline_table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e293b")),
         ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
@@ -281,16 +292,17 @@ def generate_pdf_report(investigation_id: str, db: Session) -> InvestigationRepo
     story.append(timeline_table)
     story.append(Spacer(1, 14))
 
-    # 7. Findings & Forensic Limitations
-    story.append(Paragraph("5. Forensic Findings & Methodological Limitations", heading2_style))
+    # 7. AIORI assessment split
+    story.append(Paragraph("5. AIORI Assessment (Separated)", heading2_style))
+    oc = ", ".join(f"{k}: {v}" for k,v in sorted(outcome_counts.items()))
     findings_text = (
-        "<b>Summary of Findings:</b> Cross-log correlation was executed across the ingested datasets. "
-        "Cryptographic hashes verify that original source evidence files remain unmodified. "
-        "Timestamps have been strictly validated; logs without explicit timezone headers have been identified "
-        "and flagged to prevent timeline skew contamination. Investigator-provided clock skew offsets are applied "
-        "explicitly and recorded as CLOCK_SKEW_ADJUSTED events.<br/><br/>"
-        "<b>Limitations & Verification:</b> In accordance with digital forensics standards, parsed events marked "
-        "with UNCERTAIN or SYSLOG_NO_YEAR status should be corroborated with external physical or host-level NTP telemetry."
+        f"<b>Observed Facts:</b> {len(evidence_items)} evidence file(s), {len(events)} timeline event(s), {len(alerts)} detection alert(s). "
+        "Hashes and timestamps are recorded as ingested; uncertain timestamps remain flagged.<br/><br/>"
+        f"<b>Model Predictions:</b> model={model.get('model')} ready={model.get('ready')} metrics={model.get('metrics',{})}. "
+        f"Outcome counts: {oc or 'none'}. "
+        "<i>Predictions are weakly-supervised investigative indicators, not confirmed malicious activity.</i><br/><br/>"
+        "<b>Anomaly Indicators:</b> See detection alerts above; each alert includes explanation and evidence IDs.<br/><br/>"
+        "<b>Investigator Conclusions:</b> PENDING HUMAN REVIEW. No automated action or confirmed attribution."
     )
     story.append(Paragraph(findings_text, body_style))
     story.append(Spacer(1, 15))

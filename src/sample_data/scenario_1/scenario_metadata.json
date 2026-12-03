@@ -39,5 +39,5 @@
     "scenario.json",
     "scenario_metadata.json"
   ],
-  "alert_note": "Expected detections are investigative findings; the rule engine aggregates them into 6 alerts."
+  "alert_note": "Expected detections are investigative findings; the trained model groups them into alerts."
 }

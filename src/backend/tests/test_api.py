@@ -109,9 +109,9 @@ def test_demo_scenarios_load_expected_counts(tmp_path, monkeypatch):
     )
 
     expected = {
-        "scenario_1": (2, 34, 6),
-        "scenario_2": (1, 31, 2),
-        "scenario_3": (3, 48, 9),
+        "scenario_1": (2, 34, 5),
+        "scenario_2": (1, 31, 6),
+        "scenario_3": (3, 48, 8),
     }
     for scenario_id, (files, events, alerts) in expected.items():
         res = client.post("/api/demo/load-scenario", json={"scenario_id": scenario_id})

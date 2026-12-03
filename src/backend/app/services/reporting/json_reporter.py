@@ -31,12 +31,19 @@ def generate_json_report(investigation_id: str, db: Session) -> InvestigationRep
     )
     alerts = db.query(DetectionAlert).filter(DetectionAlert.investigation_id == investigation_id).all()
 
+    from app.services.ai.hybrid_engine import status as hybrid_status
+    model = hybrid_status()
+    outcome_counts = {}
+    for e in events:
+        o = e.detection_outcome or "Unscored"
+        outcome_counts[o] = outcome_counts.get(o, 0) + 1
+
     report_data = {
         "report_metadata": {
             "platform": "VIGILANCE Digital Forensics",
             "report_format": "JSON",
             "generated_at": datetime.utcnow().isoformat() + "Z",
-            "version": "1.0",
+            "version": "1.1-aiori-hybrid",
         },
         "investigation": {
             "id": inv.id,
@@ -62,10 +69,43 @@ def generate_json_report(investigation_id: str, db: Session) -> InvestigationRep
             }
             for ev in evidence_items
         ],
+        "aiori_assessment": {
+            "observed_facts": {
+                "evidence_files": len(evidence_items),
+                "timeline_events": len(events),
+                "detection_alerts": len(alerts),
+                "hash_verified_evidence": sum(1 for ev in evidence_items if ev.sha256_hash),
+            },
+            "model_predictions": {
+                "model": model.get("model"),
+                "model_ready": model.get("ready"),
+                "metrics": model.get("metrics", {}),
+                "disclaimer": "Model predictions are investigative indicators based on weakly-supervised/heuristic training labels; they are not confirmed malicious activity.",
+                "outcome_counts": outcome_counts,
+            },
+            "anomaly_indicators": [
+                {
+                    "id": a.id,
+                    "detector_name": a.rule_name,
+                    "severity": a.severity,
+                    "explanation": a.explanation,
+                    "alert_type": a.alert_type,
+                    "event_ids": json.loads(a.event_ids) if a.event_ids else [],
+                    "ip_addresses": json.loads(a.ip_addresses) if a.ip_addresses else [],
+                    "usernames": json.loads(a.usernames) if a.usernames else [],
+                    "created_at": a.created_at.isoformat() if a.created_at else None,
+                }
+                for a in alerts
+            ],
+            "investigator_conclusions": {
+                "status": "PENDING_HUMAN_REVIEW",
+                "note": "No automated conclusion. Investigator must validate model predictions against observed evidence before taking action.",
+            },
+        },
         "detection_alerts": [
             {
                 "id": a.id,
-                "rule_name": a.rule_name,
+                "detector_name": a.rule_name,
                 "severity": a.severity,
                 "explanation": a.explanation,
                 "alert_type": a.alert_type,
@@ -86,6 +126,11 @@ def generate_json_report(investigation_id: str, db: Session) -> InvestigationRep
                 "timestamp_status": e.timestamp_status,
                 "event_type": e.event_type,
                 "event_category": e.event_category,
+                "ai_category": e.ai_category,
+                "ai_confidence": e.ai_confidence,
+                "anomaly_score": e.anomaly_score,
+                "detection_outcome": e.detection_outcome,
+                "detection_explanation": e.detection_explanation,
                 "username": e.username,
                 "source_ip": e.source_ip,
                 "dest_ip": e.dest_ip,

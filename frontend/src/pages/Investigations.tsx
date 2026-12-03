@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import {
   FolderOpen,
   Plus,
-  Archive,
   Trash2,
   PlayCircle,
   Clock,
@@ -110,18 +109,6 @@ export const Investigations: React.FC = () => {
       toast.error('Failed to create investigation case');
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handleArchive = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    try {
-      await investigationsApi.archive(id);
-      toast.success('Investigation case archived');
-      fetchInvestigations();
-      notifyInvestigationsChanged();
-    } catch {
-      toast.error('Failed to archive investigation');
     }
   };
 
@@ -312,15 +299,6 @@ export const Investigations: React.FC = () => {
                       className="inline-flex items-center gap-1"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {inv.status !== 'ARCHIVED' && (
-                        <button
-                          onClick={(e) => handleArchive(e, inv.id)}
-                          title="Archive Investigation"
-                          className="p-1.5 rounded text-slate-400 hover:text-slate-200 hover:bg-[#1a2235] transition-colors cursor-pointer"
-                        >
-                          <Archive className="w-4 h-4" />
-                        </button>
-                      )}
                       <button
                         onClick={(e) => {
                           e.stopPropagation();

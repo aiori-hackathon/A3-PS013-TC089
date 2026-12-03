@@ -14,7 +14,15 @@ import type {
   HumanTriageEstimate,
   DashboardStats,
   DemoScenario,
-  ReportItem
+  ReportItem,
+  LiveSource,
+  LiveWorkerStatus,
+  AIModelStatus,
+  AIInsights,
+  AssistantQuery,
+  AssistantResponse,
+  AssistantStatus,
+  IntegrityChainResult
 } from '../types';
 
 export function getApiBaseUrl(): string {
@@ -153,4 +161,40 @@ export const systemApi = {
       return await axios.get(`${getApiBaseUrl()}/health`, { timeout: 4000 });
     }
   }
+};
+
+export interface CreateLiveSourcePayload {
+  investigation_id: string;
+  name: string;
+  source_path: string;
+  mode: 'TAIL' | 'REPLAY';
+  format_hint?: string;
+  poll_seconds?: number;
+  batch_lines?: number;
+  auto_start?: boolean;
+}
+
+export const liveApi = {
+  status: () => api.get<LiveWorkerStatus>('/live/status'),
+  list: (investigationId: string) =>
+    api.get<LiveSource[]>('/live/sources', { params: { investigation_id: investigationId } }),
+  create: (data: CreateLiveSourcePayload) => api.post<LiveSource>('/live/sources', data),
+  start: (id: string) => api.post<LiveSource>(`/live/sources/${id}/start`),
+  pause: (id: string) => api.post<LiveSource>(`/live/sources/${id}/pause`),
+  delete: (id: string) => api.delete<void>(`/live/sources/${id}`),
+};
+
+export const aiApi = {
+  status: () => api.get<AIModelStatus>('/ai/status'),
+  insights: (investigationId: string) => api.get<AIInsights>(`/ai/insights/${investigationId}`),
+};
+
+export const assistantApi = {
+  status: () => api.get<AssistantStatus>('/assistant/status'),
+  query: (data: AssistantQuery) => api.post<AssistantResponse>('/assistant/query', data),
+};
+
+export const integrityApi = {
+  chain: (investigationId: string) =>
+    api.get<IntegrityChainResult>(`/integrity/chain/${investigationId}`),
 };

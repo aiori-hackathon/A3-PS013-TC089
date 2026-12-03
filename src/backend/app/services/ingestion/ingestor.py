@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import SessionLocal
+from app.services.ai.hybrid_engine import predict_text
+from app.services.detection.ml_detection import run_ml_detection
 from app.services.cache import invalidate_cache
 from app.models.models import (
     AuditLog,
@@ -325,6 +327,15 @@ class IngestionService:
             if clock_skew_seconds:
                 extra_fields["clock_skew_seconds"] = clock_skew_seconds
                 extra_fields["clock_skew_applied"] = ts_norm["status"] == "CLOCK_SKEW_ADJUSTED"
+
+            prediction = predict_text(rec.description or rec.raw_record or "")
+            category = prediction["predicted_category"] if prediction["classification_confidence"] >= 0.55 else (rec.event_category or "UNKNOWN_NEEDS_INVESTIGATION")
+            extra_fields["ai_category"] = prediction["predicted_category"]
+            extra_fields["ai_confidence"] = prediction["classification_confidence"]
+            extra_fields["anomaly_score"] = prediction["anomaly_score"]
+            extra_fields["detection_outcome"] = prediction["outcome"]
+            extra_fields["ai_model"] = prediction["model"]
+            extra_fields["detection_explanation"] = prediction["explanation"]
             extra_json = json.dumps(extra_fields, default=str) if extra_fields else None
 
             batch.append(Event(
@@ -335,11 +346,16 @@ class IngestionService:
                 normalized_timestamp=ts_norm["normalized_utc"],
                 timestamp_status=ts_norm["status"],
                 event_type=rec.event_type,
-                event_category=rec.event_category or "UNCATEGORIZED",
+                event_category=category,
+                ai_category=prediction["predicted_category"],
+                ai_confidence=prediction["classification_confidence"],
+                anomaly_score=prediction["anomaly_score"],
+                detection_outcome=prediction["outcome"],
+                detection_explanation=prediction["explanation"],
                 username=rec.username,
                 source_ip=rec.source_ip,
                 dest_ip=rec.dest_ip,
-                severity=rec.severity or "INFO",
+                severity=prediction["severity"] or rec.severity or "INFO",
                 description=rec.description,
                 raw_record=rec.raw_record or original_filename,
                 parsing_status=rec.parsing_status,
@@ -364,6 +380,22 @@ class IngestionService:
         job.errors_json = json.dumps(errors)
         evidence.processing_status = "COMPLETED" if job.status in ("COMPLETED", "PARTIAL") else "FAILED"
         self.db.commit()
+
+        if evidence.processing_status == "COMPLETED":
+            alerts = run_ml_detection(evidence.investigation_id, self.db)
+            self.db.add(AuditLog(
+                investigation_id=evidence.investigation_id,
+                action="AUTO_ANALYSIS_EXECUTED",
+                actor="SYSTEM",
+                timestamp=datetime.utcnow(),
+                details=json.dumps({
+                    "trigger": "evidence_ingestion",
+                    "evidence_id": evidence.id,
+                    "alerts_generated": len(alerts),
+                }),
+            ))
+            self.db.commit()
+            invalidate_cache()
 
     def _mark_failed(
         self,

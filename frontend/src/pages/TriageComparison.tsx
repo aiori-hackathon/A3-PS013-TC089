@@ -277,12 +277,12 @@ export const TriageComparison: React.FC = () => {
             <Zap className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xs font-mono text-slate-400 uppercase">Alerts Correlated</div>
+            <div className="text-xs font-mono text-slate-400 uppercase">Model Alerts</div>
             <div className="text-2xl font-bold font-mono text-cyan-400 mt-0.5">
               {vigilanceFindings}
             </div>
             <div className="text-[11px] font-mono text-slate-500 mt-0.5">
-              Detection rules vs {manualFindings} manual findings
+              Model detections vs {manualFindings} manual findings
             </div>
           </div>
         </Card>
@@ -480,7 +480,7 @@ export const TriageComparison: React.FC = () => {
             </div>
 
             <div className="p-3 rounded bg-[#0d1117] border border-[#1e293b] flex items-center justify-between">
-              <span className="text-slate-400">Alerts Correlated</span>
+              <span className="text-slate-400">Model Alerts</span>
               <span className="text-emerald-400 font-bold text-sm">
                 {vigilanceFindings}
               </span>

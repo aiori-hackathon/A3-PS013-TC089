@@ -10,6 +10,8 @@ import IntegrityVerification from './pages/IntegrityVerification';
 import IncidentAnalysis from './pages/IncidentAnalysis';
 import Reports from './pages/Reports';
 import TriageComparison from './pages/TriageComparison';
+import LiveFeed from './pages/LiveFeed';
+import AIAssistant from './pages/AIAssistant';
 import Settings from './pages/Settings';
 
 export default function App() {
@@ -22,9 +24,11 @@ export default function App() {
           <Route path="investigations/:id" element={<InvestigationDetail />} />
           <Route path="evidence" element={<EvidenceManagement />} />
           <Route path="ingestion" element={<LogIngestion />} />
+          <Route path="live" element={<LiveFeed />} />
           <Route path="timeline" element={<Timeline />} />
           <Route path="integrity" element={<IntegrityVerification />} />
           <Route path="analysis" element={<IncidentAnalysis />} />
+          <Route path="assistant" element={<AIAssistant />} />
           <Route path="reports" element={<Reports />} />
           <Route path="triage" element={<TriageComparison />} />
           <Route path="settings" element={<Settings />} />

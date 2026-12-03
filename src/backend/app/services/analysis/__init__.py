@@ -1,5 +1,5 @@
-"""Forensic analysis and rule engine package."""
+"""Forensic analysis package."""
 
-from app.services.analysis.rule_engine import RuleEngine, run_all_rules
+from app.services.detection.ml_detection import run_ml_detection
 
-__all__ = ["RuleEngine", "run_all_rules"]
+__all__ = ["run_ml_detection"]

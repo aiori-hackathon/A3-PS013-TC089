@@ -146,6 +146,11 @@ class EventResponse(BaseModel):
     raw_record: str
     parsing_status: str
     extra_fields: Optional[Dict[str, Any]] = None
+    ai_category: Optional[str] = None
+    ai_confidence: Optional[float] = None
+    anomaly_score: Optional[float] = None
+    detection_outcome: Optional[str] = None
+    detection_explanation: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -181,7 +186,7 @@ class ProcessingSummaryResponse(BaseModel):
 class DetectionAlertResponse(BaseModel):
     id: str
     investigation_id: str
-    rule_name: str
+    detector_name: str
     severity: str
     explanation: str
     event_ids: List[str]
@@ -195,9 +200,21 @@ class DetectionAlertResponse(BaseModel):
 
 class AnalyzeResponse(BaseModel):
     investigation_id: str
-    rules_evaluated: int
+    model: str
+    events_scored: int
+    threshold: float
     alerts_generated: int
     alerts: List[DetectionAlertResponse]
+
+
+class MLModelStatus(BaseModel):
+    ready: bool
+    model: str
+    training_samples: int
+    threshold: float
+    metrics: dict = {}
+    sources: dict = {}
+    error: Optional[str] = None
 
 
 # ==========================================
@@ -355,3 +372,133 @@ class DashboardStatsResponse(BaseModel):
     events_by_severity: List[SeverityCount] = []
     events_by_category: List[CategoryCount] = []
     events_over_time: List[TimeSeriesPoint] = []
+
+
+# ==========================================
+# LIVE INGESTION SCHEMAS
+# ==========================================
+
+class LiveSourceCreate(BaseModel):
+    investigation_id: str
+    name: str = Field(..., min_length=1, max_length=200)
+    source_path: str = Field(..., min_length=1)
+    mode: str = Field("TAIL", pattern="^(TAIL|REPLAY)$")
+    format_hint: Optional[str] = None
+    poll_seconds: float = Field(2.0, ge=0.5, le=60)
+    batch_lines: int = Field(12, ge=1, le=500)
+    auto_start: bool = True
+
+
+class LiveSourceResponse(BaseModel):
+    id: str
+    investigation_id: str
+    name: str
+    source_path: str
+    mode: str
+    format_hint: Optional[str] = None
+    poll_seconds: float
+    batch_lines: int
+    status: str
+    offset: int
+    replay_index: int
+    batches_sealed: int
+    events_ingested: int
+    last_error: Optional[str] = None
+    last_seen_at: Optional[datetime] = None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class LiveWorkerStatus(BaseModel):
+    running: bool
+    active_sources: int
+    poll_seconds: float
+    source_root: str
+
+
+# ==========================================
+# AI INTELLIGENCE SCHEMAS
+# ==========================================
+
+class AIModelStatus(BaseModel):
+    enabled: bool
+    ready: bool
+    model: str
+    training_samples: int
+    categories: List[str]
+    override_enabled: bool
+    min_confidence: float
+    detector_ready: bool = True
+    detector_model: str = ""
+    detector_threshold: float = 0.5
+    detector_training_samples: int = 0
+    detector_metrics: dict = {}
+    error: Optional[str] = None
+
+
+class AIAnomaly(BaseModel):
+    source_ip: str
+    event_count: int
+    critical_events: int
+    failed_events: int
+    anomaly_score: float
+    reason: str
+
+
+class AICategoryCount(BaseModel):
+    category: str
+    count: int
+
+
+class AIInsightsResponse(BaseModel):
+    investigation_id: str
+    available: bool
+    model: str
+    analyzed_events: int
+    suggested_categories: List[AICategoryCount] = []
+    anomalies: List[AIAnomaly] = []
+    summary: str
+
+
+# ==========================================
+# ASSISTANT SCHEMAS
+# ==========================================
+
+class AssistantCitation(BaseModel):
+    label: str
+    id: Optional[str] = None
+    href: Optional[str] = None
+
+
+class AssistantQuery(BaseModel):
+    investigation_id: str
+    question: str = Field(..., min_length=2, max_length=1000)
+
+
+class AssistantResponse(BaseModel):
+    answer: str
+    provider: str
+    grounded: bool
+    citations: List[AssistantCitation] = []
+    context_summary: str
+
+
+class AssistantStatus(BaseModel):
+    provider: str
+    ollama_enabled: bool
+    ollama_model: Optional[str] = None
+    ollama_available: bool = False
+
+
+# ==========================================
+# INTEGRITY CHAIN SCHEMAS
+# ==========================================
+
+class IntegrityChainResult(BaseModel):
+    investigation_id: str
+    verified: bool
+    record_count: int
+    head_hash: str
+    broken_at_sequence: Optional[int] = None
+    evidence_mismatches: List[str] = []

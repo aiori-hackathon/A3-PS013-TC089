@@ -297,7 +297,7 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
             DetectionAlertResponse(
                 id=a.id,
                 investigation_id=a.investigation_id,
-                rule_name=a.rule_name,
+                detector_name=a.rule_name,
                 severity=a.severity,
                 explanation=a.explanation,
                 event_ids=json.loads(a.event_ids) if a.event_ids else [],

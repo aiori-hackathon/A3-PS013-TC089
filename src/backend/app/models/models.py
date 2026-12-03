@@ -1,5 +1,7 @@
 """SQLAlchemy ORM models for VIGILANCE digital forensics platform."""
 
+import hashlib
+import json
 import uuid
 from datetime import datetime
 from sqlalchemy import (
@@ -11,6 +13,8 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    event,
+    select,
 )
 from sqlalchemy.orm import relationship
 from app.database import Base
@@ -41,6 +45,7 @@ class Investigation(Base):
     investigation_reports = relationship("InvestigationReport", back_populates="investigation", cascade="all, delete-orphan")
     audit_logs = relationship("AuditLog", back_populates="investigation", cascade="all, delete-orphan")
     triage_measurements = relationship("TriageMeasurement", back_populates="investigation", cascade="all, delete-orphan")
+    live_sources = relationship("LiveSource", back_populates="investigation", cascade="all, delete-orphan")
 
 
 class EvidenceFile(Base):
@@ -87,6 +92,11 @@ class Event(Base):
     raw_record = Column(Text, nullable=False)
     parsing_status = Column(String(50), nullable=False, default="OK")  # OK, PARTIAL, FAILED
     extra_fields = Column(Text, nullable=True)  # JSON text
+    ai_category = Column(String(100), nullable=True, index=True)
+    ai_confidence = Column(Float, nullable=True)
+    anomaly_score = Column(Float, nullable=True)
+    detection_outcome = Column(String(50), nullable=True, index=True)
+    detection_explanation = Column(Text, nullable=True)
 
     # Relationships
     investigation = relationship("Investigation", back_populates="events")
@@ -100,6 +110,8 @@ class Event(Base):
         Index("idx_events_investigation_timestamp_status", "investigation_id", "timestamp_status"),
         Index("idx_events_investigation_severity", "investigation_id", "severity"),
         Index("idx_events_investigation_event_category", "investigation_id", "event_category"),
+        Index("idx_events_investigation_ai_category", "investigation_id", "ai_category"),
+        Index("idx_events_investigation_detection_outcome", "investigation_id", "detection_outcome"),
     )
 
 
@@ -177,6 +189,9 @@ class AuditLog(Base):
     actor = Column(String(100), nullable=False, default="SYSTEM")
     timestamp = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
     details = Column(Text, nullable=True)  # JSON text
+    sequence = Column(Integer, nullable=True, index=True)
+    prev_hash = Column(String(64), nullable=True)
+    record_hash = Column(String(64), nullable=True, index=True)
 
     investigation = relationship("Investigation", back_populates="audit_logs")
 
@@ -197,3 +212,62 @@ class TriageMeasurement(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     investigation = relationship("Investigation", back_populates="triage_measurements")
+
+
+class LiveSource(Base):
+    __tablename__ = "live_sources"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid, index=True)
+    investigation_id = Column(String(36), ForeignKey("investigations.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    source_path = Column(Text, nullable=False)
+    mode = Column(String(20), nullable=False, default="TAIL")
+    format_hint = Column(String(50), nullable=True)
+    poll_seconds = Column(Float, nullable=False, default=2.0)
+    batch_lines = Column(Integer, nullable=False, default=12)
+    status = Column(String(30), nullable=False, default="ACTIVE", index=True)
+    offset = Column(Integer, nullable=False, default=0)
+    replay_index = Column(Integer, nullable=False, default=0)
+    batches_sealed = Column(Integer, nullable=False, default=0)
+    events_ingested = Column(Integer, nullable=False, default=0)
+    last_error = Column(Text, nullable=True)
+    last_seen_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    investigation = relationship("Investigation", back_populates="live_sources")
+
+    __table_args__ = (
+        Index("idx_live_sources_investigation_status", "investigation_id", "status"),
+    )
+
+
+@event.listens_for(AuditLog, "before_insert")
+def _seal_audit_log(mapper, connection, target):
+    if target.record_hash:
+        return
+    if target.timestamp is None:
+        target.timestamp = datetime.utcnow()
+    scope = [AuditLog.investigation_id == target.investigation_id]
+    if target.investigation_id is None:
+        scope = [AuditLog.investigation_id.is_(None)]
+    prior = connection.execute(
+        select(AuditLog.sequence, AuditLog.record_hash)
+        .where(*scope)
+        .order_by(AuditLog.sequence.desc())
+        .limit(1)
+    ).first()
+    target.sequence = prior[0] + 1 if prior else 1
+    target.prev_hash = prior[1] if prior and prior[1] else "0" * 64
+    payload = {
+        "sequence": target.sequence,
+        "prev_hash": target.prev_hash,
+        "investigation_id": target.investigation_id,
+        "evidence_id": target.evidence_id,
+        "action": target.action,
+        "actor": target.actor,
+        "timestamp": target.timestamp.isoformat() if target.timestamp else None,
+        "details": target.details,
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    target.record_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()

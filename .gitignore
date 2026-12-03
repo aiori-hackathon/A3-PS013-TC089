@@ -87,3 +87,5 @@ logs/
 **/venv/
 evidence_storage/.gitkeep
 generated_reports/.gitkeep
+# Large uncompressed model (use .joblib.gz)
+src/backend/app/ml/artifacts/hybrid_model.joblib

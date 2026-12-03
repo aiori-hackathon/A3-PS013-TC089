@@ -150,7 +150,7 @@ export const Settings: React.FC = () => {
           </div>
 
           <p className="text-slate-400 font-sans">
-            VIGILANCE is designed to eliminate time-consuming manual forensic workflows. By computing SHA-256 cryptographic baselines at the precise moment of artifact ingestion, normalizing heterogeneous multi-source timezones to UTC, and evaluating correlation rules against raw evidence, VIGILANCE guarantees rigorous chain-of-custody while accelerating incident triage from hours to seconds.
+            VIGILANCE is designed to eliminate time-consuming manual forensic workflows. By computing SHA-256 cryptographic baselines at the precise moment of artifact ingestion, normalizing heterogeneous multi-source timezones to UTC, and scoring raw evidence with a trained anomaly model, VIGILANCE guarantees rigorous chain-of-custody while accelerating incident triage from hours to seconds.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">

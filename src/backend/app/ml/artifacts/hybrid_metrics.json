@@ -1,0 +1,219 @@
+{
+  "accuracy": 0.957469244288225,
+  "macro_precision": 0.8004255529231201,
+  "macro_recall": 0.8463859872675394,
+  "macro_f1": 0.8201099124410065,
+  "labels": [
+    "ACCESS_DENIED",
+    "APPLICATION_ERROR",
+    "AUTHENTICATION_FAILURE",
+    "AUTHENTICATION_SUCCESS",
+    "CONFIGURATION_ACCESS",
+    "NETWORK_RELATED",
+    "PRIVILEGE_RELATED",
+    "SUSPICIOUS_REQUEST",
+    "UNKNOWN_NEEDS_INVESTIGATION",
+    "WEB_RECONNAISSANCE"
+  ],
+  "confusion_matrix": [
+    [
+      12,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      53,
+      0,
+      0,
+      1,
+      7,
+      0,
+      0,
+      25,
+      0
+    ],
+    [
+      0,
+      0,
+      155,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      19,
+      1,
+      0,
+      0,
+      1163,
+      0,
+      0,
+      39,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      66,
+      0,
+      0
+    ],
+    [
+      3,
+      14,
+      0,
+      0,
+      0,
+      7,
+      0,
+      0,
+      1268,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+    ]
+  ],
+  "classification_report": {
+    "ACCESS_DENIED": {
+      "precision": 0.7058823529411765,
+      "recall": 0.9230769230769231,
+      "f1-score": 0.8,
+      "support": 13.0
+    },
+    "APPLICATION_ERROR": {
+      "precision": 0.6162790697674418,
+      "recall": 0.6091954022988506,
+      "f1-score": 0.6127167630057804,
+      "support": 87.0
+    },
+    "AUTHENTICATION_FAILURE": {
+      "precision": 0.9935897435897436,
+      "recall": 1.0,
+      "f1-score": 0.9967845659163987,
+      "support": 155.0
+    },
+    "AUTHENTICATION_SUCCESS": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 3.0
+    },
+    "CONFIGURATION_ACCESS": {
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1-score": 0.8571428571428571,
+      "support": 3.0
+    },
+    "NETWORK_RELATED": {
+      "precision": 0.9872665534804754,
+      "recall": 0.9501633986928104,
+      "f1-score": 0.9683597002497918,
+      "support": 1224.0
+    },
+    "PRIVILEGE_RELATED": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 1.0
+    },
+    "SUSPICIOUS_REQUEST": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 66.0
+    },
+    "UNKNOWN_NEEDS_INVESTIGATION": {
+      "precision": 0.9512378094523631,
+      "recall": 0.9814241486068112,
+      "f1-score": 0.9660952380952381,
+      "support": 1292.0
+    },
+    "WEB_RECONNAISSANCE": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 1.0
+    },
+    "accuracy": 0.957469244288225,
+    "macro avg": {
+      "precision": 0.8004255529231201,
+      "recall": 0.8463859872675394,
+      "f1-score": 0.8201099124410065,
+      "support": 2845.0
+    },
+    "weighted avg": {
+      "precision": 0.9583348580622031,
+      "recall": 0.957469244288225,
+      "f1-score": 0.9575559632319038,
+      "support": 2845.0
+    }
+  },
+  "test_samples": 2845,
+  "train_samples": 11376,
+  "anomaly_score_min": 0.29426819491986167,
+  "anomaly_score_max": 0.34247991301373487
+}

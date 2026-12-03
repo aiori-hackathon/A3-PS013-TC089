@@ -21,7 +21,7 @@ from app.schemas.schemas import (
     LoadScenarioResponse,
 )
 from app.services.ingestion.ingestor import IngestionService
-from app.services.analysis.rule_engine import run_all_rules
+from app.services.detection.ml_detection import run_ml_detection
 
 router = APIRouter(tags=["Demo Scenarios"])
 
@@ -131,7 +131,7 @@ def demo_status():
 
 @router.post("/demo/load-scenario", response_model=LoadScenarioResponse, status_code=status.HTTP_201_CREATED)
 def load_demo_scenario(payload: LoadScenarioRequest, db: Session = Depends(get_db)):
-    """Instantiate a demo scenario: creates investigation, ingests evidence files, runs rules and sets triage benchmarks."""
+    """Instantiate a demo scenario: creates investigation, ingests evidence files, runs the ML detector and sets triage benchmarks."""
     scenarios = {s.id: s for s in _get_available_scenarios()}
     sc_id = payload.scenario_id.strip()
 
@@ -210,8 +210,7 @@ def load_demo_scenario(payload: LoadScenarioRequest, db: Session = Depends(get_d
                     # Continue loading remaining scenario files
                     pass
 
-    # 3. Automatically run Rule Engine
-    alerts = run_all_rules(inv_id, db)
+    alerts = run_ml_detection(inv_id, db)
 
     # 4. Triage baselines are not hardcoded here. The comparison endpoint derives
     #    a human-effort estimate from the ingested logs and uses the real,

@@ -179,7 +179,8 @@ export const IncidentAnalysis: React.FC = () => {
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-bold text-slate-100 text-sm">{alert.rule_name}</h3>
+                        <h3 className="font-bold text-slate-100 text-sm">{alert.detector_name}
+</h3>
                         <Badge variant={alert.severity} size="sm" label={alert.severity} />
                         <Badge variant="DEFAULT" size="sm" label={alert.alert_type} />
                       </div>
@@ -241,7 +242,7 @@ export const IncidentAnalysis: React.FC = () => {
       <Modal
         isOpen={!!selectedAlert}
         onClose={() => setSelectedAlert(null)}
-        title={`Correlated Events: ${selectedAlert?.rule_name || ''}`}
+        title={`Supporting Events: ${selectedAlert?.detector_name || ''}`}
         maxWidth="4xl"
       >
         <div className="space-y-4">

@@ -1,0 +1,101 @@
+{
+  "model": "ml-anomaly-b3d0e87a9787",
+  "threshold": 0.5,
+  "training_samples": 30320,
+  "positive_samples": 2532,
+  "negative_samples": 27788,
+  "metrics": {
+    "precision": 1.0,
+    "recall": 0.9862,
+    "f1": 0.993,
+    "roc_auc": 0.9993
+  },
+  "sources": {
+    "loghub_2k": "https://github.com/logpai/loghub-2.0/tree/main/2k_dataset",
+    "hdfs_labels": "https://raw.githubusercontent.com/ait-aecid/anomaly-detection-log-datasets/main/hdfs_loghub/anomaly_label.csv",
+    "ait_repository": "https://github.com/ait-aecid/anomaly-detection-log-datasets",
+    "vigilance_synthetic_incidents": "/home/rushikesh/A3-PS013-TC089/src/sample_data",
+    "systems": [
+      "Apache",
+      "BGL",
+      "HDFS",
+      "HPC",
+      "Hadoop",
+      "HealthApp",
+      "Linux",
+      "Mac",
+      "OpenSSH",
+      "OpenStack",
+      "Proxifier",
+      "Spark",
+      "Thunderbird",
+      "Zookeeper"
+    ]
+  },
+  "source_stats": {
+    "Apache": {
+      "total": 2000,
+      "anomalies": 0
+    },
+    "BGL": {
+      "total": 2000,
+      "anomalies": 143
+    },
+    "HDFS": {
+      "total": 2000,
+      "anomalies": 69
+    },
+    "HPC": {
+      "total": 2000,
+      "anomalies": 0
+    },
+    "Hadoop": {
+      "total": 2000,
+      "anomalies": 0
+    },
+    "HealthApp": {
+      "total": 2000,
+      "anomalies": 0
+    },
+    "Linux": {
+      "total": 2000,
+      "anomalies": 0
+    },
+    "Mac": {
+      "total": 2000,
+      "anomalies": 0
+    },
+    "OpenSSH": {
+      "total": 2000,
+      "anomalies": 0
+    },
+    "OpenStack": {
+      "total": 2000,
+      "anomalies": 0
+    },
+    "Proxifier": {
+      "total": 2000,
+      "anomalies": 0
+    },
+    "Spark": {
+      "total": 2000,
+      "anomalies": 0
+    },
+    "Thunderbird": {
+      "total": 2000,
+      "anomalies": 0
+    },
+    "Zookeeper": {
+      "total": 2000,
+      "anomalies": 0
+    },
+    "vigilance_synthetic_incidents": {
+      "total": 2320,
+      "anomalies": 2320
+    }
+  },
+  "labels": [
+    "NORMAL",
+    "ANOMALOUS"
+  ]
+}
