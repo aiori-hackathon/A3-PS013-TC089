@@ -2,7 +2,7 @@ FROM node:22-alpine AS frontend-build
 
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/pnpm-lock.yaml ./
-RUN npm install -g pnpm@9 && pnpm install --frozen-lockfile
+RUN npm install -g pnpm@9 && pnpm install --no-frozen-lockfile
 COPY frontend/ ./
 RUN pnpm run build
 
