@@ -7,3 +7,35 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////app/data/vigilance.db
+      - key: EVIDENCE_STORAGE_PATH
+        value: /app/data/evidence_storage
+      - key: REPORTS_PATH
+        value: /app/data/generated_reports
+      - key: SAMPLE_DATA_PATH
+        value: /app/src/sample_data
+
+  - type: web
+    name: vigilance-generator-api
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r log-generator/backend/requirements.txt
+    startCommand: cd log-generator/backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: VIGILANCE_API_BASE
+        value: https://vigilance.onrender.com/api
+
+  - type: static
+    name: vigilance-generator-frontend
+    plan: free
+    region: singapore
+    buildCommand: cd log-generator/frontend && npm install && npm run build
+    publishDirectory: log-generator/frontend/dist
+    envVars:
+      - key: VITE_GENERATOR_API
+        value: https://vigilance-generator-api.onrender.com/api
+      - key: VITE_VIGILANCE_WEB
+        value: https://vigilance.onrender.com

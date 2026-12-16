@@ -1,0 +1,15 @@
+{
+  "buildCommand": "cd log-generator/frontend && npm install && npm run build",
+  "outputDirectory": "log-generator/frontend/dist",
+  "framework": null,
+  "env": {
+    "VITE_GENERATOR_API": {
+      "description": "Generator backend API base URL (e.g. https://vigilance-generator-api.onrender.com/api)",
+      "example": "https://vigilance-generator-api.onrender.com/api"
+    },
+    "VITE_VIGILANCE_WEB": {
+      "description": "VIGILANCE frontend URL for 'Open Live Feed/Timeline' links",
+      "example": "https://vigilance.onrender.com"
+    }
+  }
+}
