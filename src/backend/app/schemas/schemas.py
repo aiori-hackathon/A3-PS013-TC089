@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from typing import List, Optional, Dict, Any
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 
 
 # ==========================================
@@ -61,6 +61,9 @@ class EvidenceFileResponse(BaseModel):
     file_format: Optional[str] = None
     processing_status: str
     timezone_hint: Optional[str] = None
+    manifest_version: Optional[str] = None
+    manifest_signature: Optional[str] = None
+    source_trust: str = "UNVERIFIED"
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -74,6 +77,8 @@ class EvidenceVerifyResponse(BaseModel):
     recalculated_hash: str
     result: str  # MATCH, MISMATCH, ERROR
     notes: Optional[str] = None
+    manifest_signature_status: Optional[str] = None
+    source_trust: Optional[str] = None
 
 
 class IntegrityVerificationResponse(BaseModel):
@@ -125,6 +130,71 @@ class ProcessingJobStatus(BaseModel):
 
 
 # ==========================================
+# TIMELINE COLLABORATION SCHEMAS
+# ==========================================
+
+class EventTagCreate(BaseModel):
+    tag: str = Field(
+        ...,
+        min_length=1,
+        max_length=64,
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9 _:-]{0,63}$",
+        description="Analyst tag without leading punctuation",
+    )
+
+
+class EventTagResponse(BaseModel):
+    id: str
+    event_id: str
+    investigation_id: str
+    tag: str
+    created_by: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EventAnnotationCreate(BaseModel):
+    note: str = Field(..., min_length=1, max_length=8000)
+
+
+class EventAnnotationUpdate(BaseModel):
+    note: str = Field(..., min_length=1, max_length=8000)
+
+
+class EventAnnotationResponse(BaseModel):
+    id: str
+    event_id: str
+    investigation_id: str
+    note: str
+    created_by: str
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SavedTimelineViewCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    filters: Dict[str, Any] = Field(default_factory=dict)
+
+
+class SavedTimelineViewUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=1, max_length=120)
+    filters: Optional[Dict[str, Any]] = None
+
+
+class SavedTimelineViewResponse(BaseModel):
+    id: str
+    investigation_id: str
+    name: str
+    filters: Dict[str, Any]
+    created_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+# ==========================================
 # EVENT SCHEMAS
 # ==========================================
 
@@ -151,6 +221,9 @@ class EventResponse(BaseModel):
     anomaly_score: Optional[float] = None
     detection_outcome: Optional[str] = None
     detection_explanation: Optional[str] = None
+    tags: List[str] = Field(default_factory=list)
+    annotation_count: int = 0
+    annotations: List[EventAnnotationResponse] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -194,6 +267,17 @@ class DetectionAlertResponse(BaseModel):
     usernames: List[str]
     created_at: datetime
     alert_type: str
+    duration_seconds: Optional[float] = None
+    anomalous_event_ids: List[str] = []
+    supporting_event_ids: List[str] = []
+    event_count: int = 0
+    supporting_event_count: int = 0
+    source_count: int = 0
+    chain_score: Optional[float] = None
+    peak_anomaly: Optional[float] = None
+    confidence: Optional[float] = None
+    evidence_quality: Optional[str] = None
+    severity_explanation: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -213,6 +297,14 @@ class MLModelStatus(BaseModel):
     training_samples: int
     threshold: float
     metrics: dict = {}
+    evaluation: dict = {}
+    sequence_model: str = ""
+    sequence_mode: str = ""
+    sequence_threshold: float = 0.0
+    sequence_feature_version: str = ""
+    sequence_method: str = ""
+    sequence_metrics: dict = {}
+    sequence_evaluation: dict = {}
     sources: dict = {}
     error: Optional[str] = None
 
@@ -223,9 +315,17 @@ class MLModelStatus(BaseModel):
 
 class ReportGenerateRequest(BaseModel):
     format: str = Field("pdf", pattern="^(pdf|csv|json)$")
+    report_type: str = Field("full", pattern="^(full|executive|technical|integrity|timeline)$")
     include_raw_events: bool = False
     include_alerts: bool = True
     include_evidence_inventory: bool = True
+    max_events: Optional[int] = Field(None, ge=1, le=100000)
+    max_alerts: Optional[int] = Field(None, ge=1, le=10000)
+    investigator_notes: Optional[str] = None
+    conclusion_status: Optional[str] = Field(
+        None,
+        pattern="^(INCONCLUSIVE|SUSPICIOUS_ACTIVITY_OBSERVED|EVIDENCE_SUPPORTS_CONFIRMED_INCIDENT)$",
+    )
 
 
 class ReportResponse(BaseModel):
@@ -237,8 +337,50 @@ class ReportResponse(BaseModel):
     generated_at: datetime
     file_size: int
     download_url: str
+    report_type: Optional[str] = None
+    version: Optional[str] = None
+    document_sha256: Optional[str] = None
+    warnings: Optional[List[str]] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ReportMetadataBase(BaseModel):
+    report_type: str
+    version: Optional[str] = None
+    document_sha256: Optional[str] = None
+    warnings: List[str] = Field(default_factory=list)
+    investigator_notes: Optional[str] = None
+    conclusion_status: Optional[str] = None
+    reviewed_by: Optional[str] = None
+    reviewed_at: Optional[datetime] = None
+
+
+class ReportMetadataResponse(ReportMetadataBase):
+    id: str
+    report_id: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ReportReviewUpdate(BaseModel):
+    investigator_notes: Optional[str] = None
+    conclusion_status: Optional[str] = Field(
+        None,
+        pattern="^(INCONCLUSIVE|SUSPICIOUS_ACTIVITY_OBSERVED|EVIDENCE_SUPPORTS_CONFIRMED_INCIDENT)$",
+    )
+    reviewed_by: Optional[str] = None
+
+
+class ReportPreviewResponse(BaseModel):
+    investigation_id: str
+    report_type: str
+    generated_at: datetime
+    version: str
+    data: Dict[str, Any]
+    warnings: List[str]
+    stats: Dict[str, Any]
 
 
 # ==========================================
@@ -252,6 +394,10 @@ class TriageMeasurementCreate(BaseModel):
     end_time: datetime
     events_identified: int = 0
     records_processed: int = 0
+    expected_findings: int = 0
+    true_positives: int = 0
+    false_positives: int = 0
+    false_negatives: int = 0
     notes: Optional[str] = None
 
 
@@ -265,6 +411,13 @@ class TriageMeasurementResponse(BaseModel):
     duration_seconds: float
     events_identified: int
     records_processed: int
+    expected_findings: int = 0
+    true_positives: int = 0
+    false_positives: int = 0
+    false_negatives: int = 0
+    precision: Optional[float] = None
+    recall: Optional[float] = None
+    f1_score: Optional[float] = None
     notes: Optional[str] = None
     created_at: datetime
 
@@ -296,6 +449,8 @@ class TriageComparisonResponse(BaseModel):
     investigation_id: str
     manual_duration_seconds: Optional[float] = None
     vigilance_duration_seconds: Optional[float] = None
+    vigilance_processing_seconds: Optional[float] = None
+    vigilance_analysis_seconds: Optional[float] = None
     time_saved_seconds: Optional[float] = None
     speedup_factor: Optional[float] = None
     efficiency_gain_percent: Optional[float] = None
@@ -303,6 +458,15 @@ class TriageComparisonResponse(BaseModel):
     vigilance_events_identified: Optional[int] = None
     manual_is_estimated: bool = False
     vigilance_is_estimated: bool = False
+    manual_source: Optional[str] = None
+    vigilance_source: Optional[str] = None
+    measurement_scope: Optional[str] = None
+    manual_precision: Optional[float] = None
+    manual_recall: Optional[float] = None
+    manual_f1_score: Optional[float] = None
+    vigilance_precision: Optional[float] = None
+    vigilance_recall: Optional[float] = None
+    vigilance_f1_score: Optional[float] = None
     estimation_method: Optional[str] = None
 
 
@@ -382,11 +546,30 @@ class LiveSourceCreate(BaseModel):
     investigation_id: str
     name: str = Field(..., min_length=1, max_length=200)
     source_path: str = Field(..., min_length=1)
-    mode: str = Field("TAIL", pattern="^(TAIL|REPLAY)$")
+    mode: str = Field("TAIL", pattern="^(TAIL|REPLAY|PUSH)$")
     format_hint: Optional[str] = None
+    timezone_hint: Optional[str] = None
+    reference_year: Optional[int] = None
+    clock_skew_seconds: int = 0
     poll_seconds: float = Field(2.0, ge=0.5, le=60)
     batch_lines: int = Field(12, ge=1, le=500)
     auto_start: bool = True
+
+
+class LiveSourceMetadataUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    timezone_hint: str = Field(..., min_length=1, max_length=50)
+    reference_year: int = Field(..., ge=1970, le=9999)
+    clock_skew_seconds: int = Field(..., ge=-86400, le=86400)
+
+    @field_validator("timezone_hint")
+    @classmethod
+    def _strip_timezone_hint(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("timezone_hint must not be blank")
+        return cleaned
 
 
 class LiveSourceResponse(BaseModel):
@@ -396,6 +579,9 @@ class LiveSourceResponse(BaseModel):
     source_path: str
     mode: str
     format_hint: Optional[str] = None
+    timezone_hint: Optional[str] = None
+    reference_year: Optional[int] = None
+    clock_skew_seconds: int = 0
     poll_seconds: float
     batch_lines: int
     status: str
@@ -434,6 +620,14 @@ class AIModelStatus(BaseModel):
     detector_threshold: float = 0.5
     detector_training_samples: int = 0
     detector_metrics: dict = {}
+    evaluation: dict = {}
+    sequence_model: str = ""
+    sequence_mode: str = ""
+    sequence_threshold: float = 0.0
+    sequence_feature_version: str = ""
+    sequence_method: str = ""
+    sequence_metrics: dict = {}
+    sequence_evaluation: dict = {}
     error: Optional[str] = None
 
 
@@ -460,35 +654,6 @@ class AIInsightsResponse(BaseModel):
     anomalies: List[AIAnomaly] = []
     summary: str
 
-
-# ==========================================
-# ASSISTANT SCHEMAS
-# ==========================================
-
-class AssistantCitation(BaseModel):
-    label: str
-    id: Optional[str] = None
-    href: Optional[str] = None
-
-
-class AssistantQuery(BaseModel):
-    investigation_id: str
-    question: str = Field(..., min_length=2, max_length=1000)
-
-
-class AssistantResponse(BaseModel):
-    answer: str
-    provider: str
-    grounded: bool
-    citations: List[AssistantCitation] = []
-    context_summary: str
-
-
-class AssistantStatus(BaseModel):
-    provider: str
-    ollama_enabled: bool
-    ollama_model: Optional[str] = None
-    ollama_available: bool = False
 
 
 # ==========================================

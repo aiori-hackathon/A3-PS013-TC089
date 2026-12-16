@@ -63,12 +63,18 @@ def _ensure_indexes():
                 logger.warning("Could not create index %s: %s", index.name, exc)
 
 
-def _ensure_columns():
-    """Add columns introduced after the initial schema without dropping data."""
+def _ensure_columns(engine=None):
+    """Add columns introduced after the initial schema without dropping data.
+
+    Accepts an optional explicit engine so migrations can be verified against an
+    existing (pre-upgrade) database or a fresh one in tests. Defaults to the
+    application engine.
+    """
     import logging
 
     logger = logging.getLogger(__name__)
-    inspector = inspect(engine)
+    target_engine = engine if engine is not None else globals()["engine"]
+    inspector = inspect(target_engine)
     upgrades = {
         "audit_logs": {
             "sequence": "INTEGER",
@@ -82,6 +88,29 @@ def _ensure_columns():
             "detection_outcome": "VARCHAR(50)",
             "detection_explanation": "TEXT",
         },
+        "detection_alerts": {
+            "details_json": "TEXT",
+        },
+        "live_sources": {
+            "timezone_hint": "VARCHAR(50)",
+            "reference_year": "INTEGER",
+            "clock_skew_seconds": "INTEGER DEFAULT 0",
+        },
+        "evidence_files": {
+            "manifest_version": "VARCHAR(32)",
+            "manifest_json": "TEXT",
+            "manifest_signature": "VARCHAR(128)",
+            "source_trust": "VARCHAR(40) DEFAULT 'UNVERIFIED'",
+        },
+        "triage_measurements": {
+            "expected_findings": "INTEGER DEFAULT 0",
+            "true_positives": "INTEGER DEFAULT 0",
+            "false_positives": "INTEGER DEFAULT 0",
+            "false_negatives": "INTEGER DEFAULT 0",
+            "precision": "FLOAT",
+            "recall": "FLOAT",
+            "f1_score": "FLOAT",
+        },
     }
     for table_name, columns in upgrades.items():
         if table_name not in inspector.get_table_names():
@@ -91,7 +120,7 @@ def _ensure_columns():
             if column_name in existing:
                 continue
             try:
-                with engine.begin() as connection:
+                with target_engine.begin() as connection:
                     connection.execute(
                         text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_type}")
                     )

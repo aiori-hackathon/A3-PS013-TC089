@@ -7,13 +7,13 @@ import re
 import uuid
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Iterator, Optional, Tuple
+from typing import Any, Iterator, List, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import SessionLocal
-from app.services.ai.hybrid_engine import predict_text
+from app.services.ai.hybrid_engine import predict_text, predict_texts
 from app.services.detection.ml_detection import run_ml_detection
 from app.services.cache import invalidate_cache
 from app.models.models import (
@@ -24,10 +24,17 @@ from app.models.models import (
     generate_uuid,
 )
 from app.services.hashing.hasher import calculate_sha256_bytes
+from app.services.security.signing import (
+    MANIFEST_VERSION,
+    assess_source_attestation,
+    build_manifest,
+    sign_payload,
+)
 from app.services.parsing.apache_parser import APACHE_ACCESS_REGEX, APACHE_ERROR_REGEX
 from app.services.parsing.generic_parser import is_generic_line
+from app.services.parsing.gelf_parser import is_gelf_payload
 from app.services.parsing.registry import parser_registry
-from app.services.parsing.syslog_parser import RFC3164_REGEX, RFC5424_REGEX
+from app.services.parsing.syslog_parser import RFC3164_REGEX, RFC5424_FULL_REGEX, RFC5424_REGEX
 from app.services.normalization.timestamp_normalizer import apply_clock_skew, normalize_timestamp
 
 logger = logging.getLogger(__name__)
@@ -36,14 +43,67 @@ INGESTION_BATCH_SIZE = max(100, int(os.getenv("INGESTION_BATCH_SIZE", "50000")))
 FORMAT_SAMPLE_BYTES = 64 * 1024
 
 
-def detect_file_format(content: str, filename: str = "") -> str:
-    """Detect file format primarily via content inspection with extension fallback.
+def _classify_json_payload(payload: Any) -> str:
+    """Classify a decoded JSON payload into a concrete parser format.
 
-    Returns: 'json', 'csv', 'syslog', 'apache', 'generic', or 'unknown'
+    JSON is an umbrella covering several distinct log dialects. Windows Event
+    Log exports and GELF envelopes have their own field vocabularies and are
+    routed to dedicated parsers so their structured metadata is not lost.
+    """
+    if not isinstance(payload, dict):
+        return "json"
+
+    keys = {str(k).lower() for k in payload.keys()}
+
+    if is_gelf_payload(payload):
+        return "gelf"
+
+    # Elastic Common Schema nests the Windows payload under "winlog".
+    winlog = payload.get("winlog")
+    nested_keys: set = set()
+    if isinstance(winlog, dict):
+        nested_keys = {str(k).lower() for k in winlog.keys()}
+        event_data = winlog.get("event_data")
+        if isinstance(event_data, dict):
+            nested_keys |= {str(k).lower() for k in event_data.keys()}
+
+    all_keys = keys | nested_keys
+
+    windows_signals = {"eventid", "event_id"} & all_keys
+    windows_context = {"eventdata", "event_data", "provider", "providername", "channel"} & all_keys
+    if windows_signals and windows_context:
+        return "windows_event"
+
+    event_payload = payload.get("Event")
+    if isinstance(event_payload, dict):
+        event_keys = {str(k).lower() for k in event_payload.keys()}
+        windows_event_signals = {
+            "eventid", "event_id", "eventdata", "event_data", "provider", "providername",
+            "channel", "timecreated", "@timestamp", "computername", "computer_name",
+            "level", "eventrecordid",
+        }
+        if windows_event_signals & event_keys:
+            return "windows_event"
+
+    return "json"
+
+
+def detect_file_format(content: str, filename: str = "") -> str:
+    """Detect file format via content inspection with extension fallback.
+
+    Uses multiple structural signals (JSON validity, delimiters, syslog
+    headers, Apache patterns) rather than relying on file extensions.
+    Detection is tolerant of individual malformed lines in NDJSON files:
+    if the first line is a valid JSON object and a majority of lines look
+    like JSON objects, the file is detected as JSON so the JSON parser can
+    account for every record (including malformed ones as FAILED).
+
+    Returns: 'json', 'gelf', 'windows_event', 'elf', 'csv', 'syslog',
+             'apache', 'generic', or 'unknown'
     """
     if not content or not content.strip():
         ext = Path(filename).suffix.lower()
-        if ext == ".json":
+        if ext == ".json" or ext == ".jsonl":
             return "json"
         elif ext == ".csv":
             return "csv"
@@ -53,29 +113,46 @@ def detect_file_format(content: str, filename: str = "") -> str:
 
     stripped = content.strip()
 
-    # 1. Test for JSON (object or array)
+    # 1. Test for JSON (single object or array — strict parse)
     if (stripped.startswith("{") and stripped.endswith("}")) or (stripped.startswith("[") and stripped.endswith("]")):
         try:
-            json.loads(stripped)
-            return "json"
+            payload = json.loads(stripped)
+            if isinstance(payload, list) and payload:
+                first = payload[0]
+                if isinstance(first, dict):
+                    return _classify_json_payload(first)
+                return "json"
+            return _classify_json_payload(payload)
         except Exception:
             pass
 
-    # Test for NDJSON (multiple lines starting with '{' and ending with '}')
+    # 2. Test for NDJSON: first line must be a valid JSON object; a majority
+    #    of sampled lines should look like JSON objects (tolerates malformed
+    #    lines mixed into the file — the JSON parser accounts for them as FAILED).
     lines = [line.strip() for line in stripped.splitlines() if line.strip()]
-    if lines and all(l.startswith("{") and l.endswith("}") for l in lines[:5]):
+    sample_lines = lines[:10]
+    if lines:
         try:
-            json.loads(lines[0])
-            return "json"
+            first_obj = json.loads(lines[0])
+            if isinstance(first_obj, dict):
+                json_like = sum(1 for l in sample_lines if l.startswith("{"))
+                if json_like >= max(1, len(sample_lines) // 2):
+                    return _classify_json_payload(first_obj)
         except Exception:
             pass
 
-    sample_lines = lines[:10]
-
-    # 2. Test for CEF, LEEF, and logfmt/key-value formats
+    # 2b. Test for CEF, LEEF, and logfmt/key-value formats
     generic_matches = sum(1 for l in sample_lines if is_generic_line(l))
     if generic_matches >= max(1, len(sample_lines) // 2):
         return "generic"
+
+    # 2c. Test for ELF / W3C Extended Log Format (directive-driven field list)
+    if any(re.match(r"^#\s*(Fields|Version|Software|Date)\s*:", l, re.IGNORECASE) for l in sample_lines):
+        return "elf"
+
+    # 2d. Test for Windows Event Log XML exports
+    if any(l.startswith("<Event") or l.startswith("<Events") for l in sample_lines):
+        return "windows_event"
 
     # 3. Test for Syslog format (RFC 3164 / RFC 5424 or standard syslog timestamp)
     syslog_matches = 0
@@ -83,6 +160,7 @@ def detect_file_format(content: str, filename: str = "") -> str:
         if (
             RFC3164_REGEX.match(l)
             or RFC5424_REGEX.match(l)
+            or RFC5424_FULL_REGEX.match(l)
             or re.match(r"^[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}", l)
         ):
             syslog_matches += 1
@@ -112,12 +190,14 @@ def detect_file_format(content: str, filename: str = "") -> str:
 
     # Fallback based on extension
     ext = Path(filename).suffix.lower()
-    if ext == ".json":
+    if ext in (".json", ".jsonl"):
         return "json"
     elif ext == ".csv":
         return "csv"
     elif ext in (".log", ".txt"):
         return "syslog"
+    elif ext in (".xml", ".evtx"):
+        return "windows_event"
 
     return "generic" if stripped else "unknown"
 
@@ -163,9 +243,27 @@ class IngestionService:
         reference_year: Optional[int] = None,
         clock_skew_seconds: Optional[int] = None,
         actor: str = "INVESTIGATOR",
+        source_signature: Optional[str] = None,
+        collector_id: Optional[str] = None,
     ) -> Tuple[EvidenceFile, ProcessingJob]:
         """Create custody metadata and a processing job for an already-sealed file."""
         evidence_id = generate_uuid()
+        uploaded_at = datetime.utcnow()
+        manifest = build_manifest(
+            evidence_id=evidence_id,
+            investigation_id=investigation_id,
+            original_filename=original_filename,
+            stored_filename=stored_filename,
+            file_size=file_size,
+            sha256_hash=sha256_hash,
+            source_system=source_system,
+            source_category=source_category,
+            uploaded_at=uploaded_at.isoformat(),
+            collector_id=collector_id,
+        )
+        manifest_signature = sign_payload(manifest)
+        source_trust = assess_source_attestation(manifest, source_signature)
+
         evidence = EvidenceFile(
             id=evidence_id,
             investigation_id=investigation_id,
@@ -173,12 +271,16 @@ class IngestionService:
             stored_filename=stored_filename,
             file_size=file_size,
             sha256_hash=sha256_hash,
-            upload_timestamp=datetime.utcnow(),
+            upload_timestamp=uploaded_at,
             source_system=source_system,
             source_category=source_category,
             file_format=detected_format,
             processing_status="PROCESSING",
             timezone_hint=timezone_hint,
+            manifest_version=MANIFEST_VERSION,
+            manifest_json=json.dumps(manifest, sort_keys=True),
+            manifest_signature=manifest_signature,
+            source_trust=source_trust,
         )
         self.db.add(evidence)
 
@@ -196,6 +298,11 @@ class IngestionService:
                 "timezone_hint": timezone_hint,
                 "reference_year": reference_year,
                 "clock_skew_seconds": clock_skew_seconds or 0,
+                "manifest": manifest,
+                "manifest_signature": manifest_signature,
+                "source_trust": source_trust,
+                "source_attestation_provided": bool(source_signature),
+                "collector_id": collector_id,
             })
         )
         self.db.add(audit)
@@ -282,6 +389,7 @@ class IngestionService:
         clock_skew_seconds: Optional[int],
         original_filename: str,
     ) -> None:
+        ML_BATCH_SIZE = 1000
         parsed_ok_cnt = 0
         parsed_partial_cnt = 0
         parsed_failed_cnt = 0
@@ -301,6 +409,17 @@ class IngestionService:
             job.missing_timestamps = missing_ts_cnt
             job.errors_json = json.dumps(errors)
             self.db.commit()
+
+        ml_texts = []
+        ml_records = []
+
+        def process_ml_batch() -> List[dict]:
+            if not ml_texts:
+                return []
+            predictions = predict_texts(ml_texts)
+            ml_texts.clear()
+            # ml_records will be cleared AFTER creating Events
+            return predictions
 
         for rec in records:
             total_records += 1
@@ -328,42 +447,85 @@ class IngestionService:
                 extra_fields["clock_skew_seconds"] = clock_skew_seconds
                 extra_fields["clock_skew_applied"] = ts_norm["status"] == "CLOCK_SKEW_ADJUSTED"
 
-            prediction = predict_text(rec.description or rec.raw_record or "")
-            category = prediction["predicted_category"] if prediction["classification_confidence"] >= 0.55 else (rec.event_category or "UNKNOWN_NEEDS_INVESTIGATION")
-            extra_fields["ai_category"] = prediction["predicted_category"]
-            extra_fields["ai_confidence"] = prediction["classification_confidence"]
-            extra_fields["anomaly_score"] = prediction["anomaly_score"]
-            extra_fields["detection_outcome"] = prediction["outcome"]
-            extra_fields["ai_model"] = prediction["model"]
-            extra_fields["detection_explanation"] = prediction["explanation"]
-            extra_json = json.dumps(extra_fields, default=str) if extra_fields else None
+            text = rec.description or rec.raw_record or ""
+            ml_texts.append(text)
+            ml_records.append((rec, ts_norm, extra_fields))
 
-            batch.append(Event(
-                investigation_id=evidence.investigation_id,
-                evidence_id=evidence.id,
-                source_system=rec.source_system or source_system,
-                original_timestamp=str(rec.original_timestamp) if rec.original_timestamp else None,
-                normalized_timestamp=ts_norm["normalized_utc"],
-                timestamp_status=ts_norm["status"],
-                event_type=rec.event_type,
-                event_category=category,
-                ai_category=prediction["predicted_category"],
-                ai_confidence=prediction["classification_confidence"],
-                anomaly_score=prediction["anomaly_score"],
-                detection_outcome=prediction["outcome"],
-                detection_explanation=prediction["explanation"],
-                username=rec.username,
-                source_ip=rec.source_ip,
-                dest_ip=rec.dest_ip,
-                severity=prediction["severity"] or rec.severity or "INFO",
-                description=rec.description,
-                raw_record=rec.raw_record or original_filename,
-                parsing_status=rec.parsing_status,
-                extra_fields=extra_json,
-            ))
+            if len(ml_texts) >= ML_BATCH_SIZE:
+                predictions = process_ml_batch()
+                for (rec, ts_norm, extra_fields), prediction in zip(ml_records, predictions):
+                    category = prediction["predicted_category"] if prediction["classification_confidence"] >= 0.55 else (rec.event_category or "UNKNOWN_NEEDS_INVESTIGATION")
+                    extra_fields["ai_category"] = prediction["predicted_category"]
+                    extra_fields["ai_confidence"] = prediction["classification_confidence"]
+                    extra_fields["anomaly_score"] = prediction["anomaly_score"]
+                    extra_fields["detection_outcome"] = prediction["outcome"]
+                    extra_fields["ai_model"] = prediction["model"]
+                    extra_fields["detection_explanation"] = prediction["explanation"]
+                    extra_json = json.dumps(extra_fields, default=str) if extra_fields else None
 
-            if len(batch) >= INGESTION_BATCH_SIZE:
+                    batch.append(Event(
+                        investigation_id=evidence.investigation_id,
+                        evidence_id=evidence.id,
+                        source_system=rec.source_system or source_system,
+                        original_timestamp=str(rec.original_timestamp) if rec.original_timestamp else None,
+                        normalized_timestamp=ts_norm["normalized_utc"],
+                        timestamp_status=ts_norm["status"],
+                        event_type=rec.event_type,
+                        event_category=category,
+                        ai_category=prediction["predicted_category"],
+                        ai_confidence=prediction["classification_confidence"],
+                        anomaly_score=prediction["anomaly_score"],
+                        detection_outcome=prediction["outcome"],
+                        detection_explanation=prediction["explanation"],
+                        username=rec.username,
+                        source_ip=rec.source_ip,
+                        dest_ip=rec.dest_ip,
+                        severity=prediction["severity"] or rec.severity or "INFO",
+                        description=rec.description,
+                        raw_record=rec.raw_record or original_filename,
+                        parsing_status=rec.parsing_status,
+                        extra_fields=extra_json,
+                    ))
                 flush_batch()
+                ml_records.clear()
+
+        # Process remaining records
+        if ml_texts:
+            predictions = process_ml_batch()
+            for (rec, ts_norm, extra_fields), prediction in zip(ml_records, predictions):
+                category = prediction["predicted_category"] if prediction["classification_confidence"] >= 0.55 else (rec.event_category or "UNKNOWN_NEEDS_INVESTIGATION")
+                extra_fields["ai_category"] = prediction["predicted_category"]
+                extra_fields["ai_confidence"] = prediction["classification_confidence"]
+                extra_fields["anomaly_score"] = prediction["anomaly_score"]
+                extra_fields["detection_outcome"] = prediction["outcome"]
+                extra_fields["ai_model"] = prediction["model"]
+                extra_fields["detection_explanation"] = prediction["explanation"]
+                extra_json = json.dumps(extra_fields, default=str) if extra_fields else None
+
+                batch.append(Event(
+                    investigation_id=evidence.investigation_id,
+                    evidence_id=evidence.id,
+                    source_system=rec.source_system or source_system,
+                    original_timestamp=str(rec.original_timestamp) if rec.original_timestamp else None,
+                    normalized_timestamp=ts_norm["normalized_utc"],
+                    timestamp_status=ts_norm["status"],
+                    event_type=rec.event_type,
+                    event_category=category,
+                    ai_category=prediction["predicted_category"],
+                    ai_confidence=prediction["classification_confidence"],
+                    anomaly_score=prediction["anomaly_score"],
+                    detection_outcome=prediction["outcome"],
+                    detection_explanation=prediction["explanation"],
+                    username=rec.username,
+                    source_ip=rec.source_ip,
+                    dest_ip=rec.dest_ip,
+                    severity=prediction["severity"] or rec.severity or "INFO",
+                    description=rec.description,
+                    raw_record=rec.raw_record or original_filename,
+                    parsing_status=rec.parsing_status,
+                    extra_fields=extra_json,
+                ))
+            flush_batch()
 
         flush_batch()
         invalidate_cache()

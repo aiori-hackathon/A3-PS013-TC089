@@ -13,6 +13,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    UniqueConstraint,
     event,
     select,
 )
@@ -46,6 +47,9 @@ class Investigation(Base):
     audit_logs = relationship("AuditLog", back_populates="investigation", cascade="all, delete-orphan")
     triage_measurements = relationship("TriageMeasurement", back_populates="investigation", cascade="all, delete-orphan")
     live_sources = relationship("LiveSource", back_populates="investigation", cascade="all, delete-orphan")
+    event_tags = relationship("EventTag", back_populates="investigation", cascade="all, delete-orphan")
+    event_annotations = relationship("EventAnnotation", back_populates="investigation", cascade="all, delete-orphan")
+    saved_timeline_views = relationship("SavedTimelineView", back_populates="investigation", cascade="all, delete-orphan")
 
 
 class EvidenceFile(Base):
@@ -64,6 +68,10 @@ class EvidenceFile(Base):
     file_format = Column(String(50), nullable=True)  # csv, json, syslog, unknown
     processing_status = Column(String(50), default="PENDING", nullable=False)  # PENDING, PROCESSING, COMPLETED, FAILED
     timezone_hint = Column(String(50), nullable=True)
+    manifest_version = Column(String(32), nullable=True)
+    manifest_json = Column(Text, nullable=True)
+    manifest_signature = Column(String(128), nullable=True)
+    source_trust = Column(String(40), nullable=False, default="UNVERIFIED")
 
     # Relationships
     investigation = relationship("Investigation", back_populates="evidence_files")
@@ -101,6 +109,8 @@ class Event(Base):
     # Relationships
     investigation = relationship("Investigation", back_populates="events")
     evidence_file = relationship("EvidenceFile", back_populates="events")
+    tags = relationship("EventTag", back_populates="event", cascade="all, delete-orphan")
+    annotations = relationship("EventAnnotation", back_populates="event", cascade="all, delete-orphan")
 
     __table_args__ = (
         Index("idx_events_investigation_normalized_ts", "investigation_id", "normalized_timestamp"),
@@ -112,6 +122,62 @@ class Event(Base):
         Index("idx_events_investigation_event_category", "investigation_id", "event_category"),
         Index("idx_events_investigation_ai_category", "investigation_id", "ai_category"),
         Index("idx_events_investigation_detection_outcome", "investigation_id", "detection_outcome"),
+    )
+
+
+class EventTag(Base):
+    __tablename__ = "event_tags"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid, index=True)
+    event_id = Column(String(36), ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True)
+    investigation_id = Column(String(36), ForeignKey("investigations.id", ondelete="CASCADE"), nullable=False, index=True)
+    tag = Column(String(64), nullable=False, index=True)
+    created_by = Column(String(200), nullable=False, default="INVESTIGATOR")
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    event = relationship("Event", back_populates="tags")
+    investigation = relationship("Investigation", back_populates="event_tags")
+
+    __table_args__ = (
+        UniqueConstraint("event_id", "tag", name="uq_event_tags_event_tag"),
+        Index("idx_event_tags_investigation_tag", "investigation_id", "tag"),
+    )
+
+
+class EventAnnotation(Base):
+    __tablename__ = "event_annotations"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid, index=True)
+    event_id = Column(String(36), ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True)
+    investigation_id = Column(String(36), ForeignKey("investigations.id", ondelete="CASCADE"), nullable=False, index=True)
+    note = Column(Text, nullable=False)
+    created_by = Column(String(200), nullable=False, default="INVESTIGATOR")
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    event = relationship("Event", back_populates="annotations")
+    investigation = relationship("Investigation", back_populates="event_annotations")
+
+    __table_args__ = (
+        Index("idx_event_annotations_investigation_event", "investigation_id", "event_id"),
+    )
+
+
+class SavedTimelineView(Base):
+    __tablename__ = "saved_timeline_views"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid, index=True)
+    investigation_id = Column(String(36), ForeignKey("investigations.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(120), nullable=False)
+    filters_json = Column(Text, nullable=False, default="{}")
+    created_by = Column(String(200), nullable=False, default="INVESTIGATOR")
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    investigation = relationship("Investigation", back_populates="saved_timeline_views")
+
+    __table_args__ = (
+        UniqueConstraint("investigation_id", "name", name="uq_saved_timeline_views_investigation_name"),
     )
 
 
@@ -162,6 +228,7 @@ class DetectionAlert(Base):
     usernames = Column(Text, nullable=True)  # JSON array of usernames
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     alert_type = Column(String(100), nullable=False)
+    details_json = Column(Text, nullable=True)
 
     investigation = relationship("Investigation", back_populates="detection_alerts")
 
@@ -177,6 +244,43 @@ class InvestigationReport(Base):
     file_size = Column(Integer, nullable=False)
 
     investigation = relationship("Investigation", back_populates="investigation_reports")
+    report_metadata = relationship(
+        "ReportMetadata",
+        back_populates="report",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+
+
+class ReportMetadata(Base):
+    """Metadata for a generated forensic report version.
+
+    Kept separate from InvestigationReport so existing report records and
+    stored files remain unchanged while report-type, version, document hash,
+    warnings, investigator notes, and conclusion status can be tracked.
+    """
+
+    __tablename__ = "report_metadata"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid, index=True)
+    report_id = Column(
+        String(36),
+        ForeignKey("investigation_reports.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+        unique=True,
+    )
+    report_type = Column(String(50), nullable=False, default="full")
+    version = Column(String(50), nullable=False, default="1.0.0-phase1")
+    document_sha256 = Column(String(64), nullable=True, index=True)
+    warnings_json = Column(Text, nullable=False, default="[]")
+    investigator_notes = Column(Text, nullable=True)
+    conclusion_status = Column(String(50), nullable=True, index=True)
+    reviewed_by = Column(String(200), nullable=True)
+    reviewed_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    report = relationship("InvestigationReport", back_populates="report_metadata")
 
 
 class AuditLog(Base):
@@ -208,6 +312,13 @@ class TriageMeasurement(Base):
     duration_seconds = Column(Float, nullable=False)
     events_identified = Column(Integer, default=0, nullable=False)
     records_processed = Column(Integer, default=0, nullable=False)
+    expected_findings = Column(Integer, default=0, nullable=False)
+    true_positives = Column(Integer, default=0, nullable=False)
+    false_positives = Column(Integer, default=0, nullable=False)
+    false_negatives = Column(Integer, default=0, nullable=False)
+    precision = Column(Float, nullable=True)
+    recall = Column(Float, nullable=True)
+    f1_score = Column(Float, nullable=True)
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
@@ -225,6 +336,9 @@ class LiveSource(Base):
     format_hint = Column(String(50), nullable=True)
     poll_seconds = Column(Float, nullable=False, default=2.0)
     batch_lines = Column(Integer, nullable=False, default=12)
+    timezone_hint = Column(String(50), nullable=True)
+    reference_year = Column(Integer, nullable=True)
+    clock_skew_seconds = Column(Integer, nullable=False, default=0)
     status = Column(String(30), nullable=False, default="ACTIVE", index=True)
     offset = Column(Integer, nullable=False, default=0)
     replay_index = Column(Integer, nullable=False, default=0)

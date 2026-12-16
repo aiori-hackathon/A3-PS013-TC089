@@ -62,6 +62,45 @@ export interface ProcessingJobStatus {
   errors: string[];
 }
 
+export interface EventTag {
+  id: string;
+  event_id: string;
+  investigation_id: string;
+  tag: string;
+  created_by: string;
+  created_at: string;
+}
+
+export interface EventAnnotation {
+  id: string;
+  event_id: string;
+  investigation_id: string;
+  note: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SavedTimelineView {
+  id: string;
+  investigation_id: string;
+  name: string;
+  filters: EventQueryFilters;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EventQueryFilters {
+  search?: string;
+  ip?: string;
+  username?: string;
+  severity?: string;
+  category?: string;
+  tag?: string;
+  sort_asc?: boolean;
+}
+
 export interface Event {
   id: string;
   investigation_id: string;
@@ -85,6 +124,9 @@ export interface Event {
   raw_record: string;
   parsing_status: string;
   extra_fields?: Record<string, unknown>;
+  tags?: string[];
+  annotation_count?: number;
+  annotations?: EventAnnotation[];
 }
 
 export interface IntegrityVerification {
@@ -108,6 +150,17 @@ export interface DetectionAlert {
   usernames: string[];
   created_at: string;
   alert_type: string;
+  duration_seconds?: number | null;
+  anomalous_event_ids?: string[];
+  supporting_event_ids?: string[];
+  event_count?: number;
+  supporting_event_count?: number;
+  source_count?: number;
+  chain_score?: number | null;
+  peak_anomaly?: number | null;
+  confidence?: number | null;
+  evidence_quality?: string | null;
+  severity_explanation?: string | null;
 }
 
 export interface ProcessingJob {
@@ -134,6 +187,13 @@ export interface TriageMeasurement {
   duration_seconds?: number;
   events_identified: number;
   records_processed: number;
+  expected_findings?: number;
+  true_positives?: number;
+  false_positives?: number;
+  false_negatives?: number;
+  precision?: number | null;
+  recall?: number | null;
+  f1_score?: number | null;
   notes?: string;
 }
 
@@ -183,14 +243,77 @@ export interface DemoScenario {
   expected_findings?: string[];
 }
 
+export type ReportFormat = 'PDF' | 'CSV' | 'JSON' | string;
+export type ReportType = 'full' | 'executive' | 'technical' | 'integrity' | 'timeline' | string;
+export type ReportConclusionStatus =
+  | 'INCONCLUSIVE'
+  | 'SUSPICIOUS_ACTIVITY_OBSERVED'
+  | 'EVIDENCE_SUPPORTS_CONFIRMED_INCIDENT'
+  | string;
+
 export interface ReportItem {
   id?: string;
   investigation_id: string;
   filename?: string;
-  format: 'PDF' | 'CSV' | 'JSON' | string;
+  format: ReportFormat;
   file_size?: number;
   generated_at: string;
   download_url?: string;
+  report_type?: ReportType;
+  version?: string;
+  document_sha256?: string;
+  warnings?: string[];
+}
+
+export interface ReportGeneratePayload {
+  format: string;
+  report_type?: ReportType;
+  include_raw_events?: boolean;
+  include_alerts?: boolean;
+  include_evidence_inventory?: boolean;
+  max_events?: number;
+  max_alerts?: number;
+  investigator_notes?: string;
+  conclusion_status?: ReportConclusionStatus;
+}
+
+export interface ReportPreviewStats {
+  total_events?: number;
+  timeline_sample_count?: number;
+  parsing_status_counts?: Record<string, number>;
+  timestamp_status_counts?: Record<string, number>;
+  severity_counts?: Record<string, number>;
+  [key: string]: unknown;
+}
+
+export interface ReportPreviewResponse {
+  investigation_id: string;
+  report_type: ReportType;
+  generated_at: string;
+  version: string;
+  data: Record<string, unknown>;
+  warnings: string[];
+  stats: ReportPreviewStats;
+}
+
+export interface ReportReviewPayload {
+  investigator_notes?: string;
+  conclusion_status?: ReportConclusionStatus;
+  reviewed_by?: string;
+}
+
+export interface ReportMetadataResponse {
+  id: string;
+  report_id: string;
+  report_type: ReportType;
+  version?: string;
+  document_sha256?: string;
+  warnings: string[];
+  investigator_notes?: string;
+  conclusion_status?: ReportConclusionStatus;
+  reviewed_by?: string;
+  reviewed_at?: string;
+  created_at: string;
 }
 
 export interface TriageEstimateBreakdown {
@@ -218,6 +341,8 @@ export interface TriageComparisonData {
   investigation_id: string;
   manual_duration_seconds?: number;
   vigilance_duration_seconds?: number;
+  vigilance_processing_seconds?: number;
+  vigilance_analysis_seconds?: number;
   time_saved_seconds?: number;
   speedup_factor?: number;
   efficiency_gain_percent?: number;
@@ -225,6 +350,15 @@ export interface TriageComparisonData {
   vigilance_events_identified?: number;
   manual_is_estimated?: boolean;
   vigilance_is_estimated?: boolean;
+  manual_source?: string;
+  vigilance_source?: string;
+  measurement_scope?: string;
+  manual_precision?: number | null;
+  manual_recall?: number | null;
+  manual_f1_score?: number | null;
+  vigilance_precision?: number | null;
+  vigilance_recall?: number | null;
+  vigilance_f1_score?: number | null;
   estimation_method?: string;
 }
 
@@ -233,8 +367,11 @@ export interface LiveSource {
   investigation_id: string;
   name: string;
   source_path: string;
-  mode: 'TAIL' | 'REPLAY';
+  mode: 'TAIL' | 'REPLAY' | 'PUSH';
   format_hint?: string | null;
+  timezone_hint?: string | null;
+  reference_year?: number | null;
+  clock_skew_seconds?: number;
   poll_seconds: number;
   batch_lines: number;
   status: string;
@@ -254,6 +391,54 @@ export interface LiveWorkerStatus {
   source_root: string;
 }
 
+
+
+export interface RTMStatus {
+  enabled: boolean;
+  running: boolean;
+  last_check_at?: string | null;
+  files_checked: number;
+  mismatches: Array<{
+    evidence_id: string;
+    filename: string;
+    hash_status: string;
+    manifest_status: string;
+    source_trust?: string;
+  }>;
+  duration_seconds?: number | null;
+  interval_seconds: number;
+}
+
+export interface AlertParameterRegistry {
+  version: string;
+  event: {
+    model: string;
+    risk_formula: string;
+    risk_weights: Record<string, number>;
+    confidence_floor: number;
+    outcome_thresholds: Record<string, number>;
+    severity_rules: Record<string, string | number>;
+    normal_prior_multiplier: number;
+    inputs: string[];
+    outcomes: Record<string, string>;
+  };
+  chain: {
+    model: string;
+    event_risk_formula: string;
+    event_risk_weights: Record<string, number>;
+    chain_risk_formula: string;
+    score_weights: Record<string, number>;
+    minimum_alert_score: number;
+    severity_thresholds: Record<string, number>;
+    flagging: Record<string, number>;
+    linking: Record<string, string | number | boolean>;
+    suppression: Record<string, string | number>;
+  };
+  runtime: Record<string, string | number>;
+  data_sources: Record<string, string>;
+  caveats: string[];
+}
+
 export interface AIModelStatus {
   enabled: boolean;
   ready: boolean;
@@ -267,6 +452,23 @@ export interface AIModelStatus {
   detector_threshold: number;
   detector_training_samples: number;
   detector_metrics: Record<string, number>;
+  evaluation?: {
+    type?: string;
+    ground_truth?: boolean;
+    note?: string;
+  };
+  sequence_model?: string;
+  sequence_mode?: string;
+  sequence_threshold?: number;
+  sequence_feature_version?: string;
+  sequence_method?: string;
+  sequence_metrics?: Record<string, number>;
+  sequence_evaluation?: {
+    type?: string;
+    ground_truth?: boolean;
+    note?: string;
+    public_validation?: Record<string, unknown>;
+  };
   error?: string | null;
 }
 
@@ -289,32 +491,6 @@ export interface AIInsights {
   summary: string;
 }
 
-export interface AssistantCitation {
-  label: string;
-  id?: string | null;
-  href?: string | null;
-}
-
-export interface AssistantQuery {
-  investigation_id: string;
-  question: string;
-}
-
-export interface AssistantResponse {
-  answer: string;
-  provider: string;
-  grounded: boolean;
-  citations: AssistantCitation[];
-  context_summary: string;
-}
-
-export interface AssistantStatus {
-  provider: string;
-  ollama_enabled: boolean;
-  ollama_model?: string | null;
-  ollama_available: boolean;
-}
-
 export interface IntegrityChainResult {
   investigation_id: string;
   verified: boolean;
@@ -322,4 +498,18 @@ export interface IntegrityChainResult {
   head_hash: string;
   broken_at_sequence?: number | null;
   evidence_mismatches: string[];
+}
+
+export interface AuthUser {
+  email: string;
+  name: string;
+  role: string;
+}
+
+export interface AuthStatus {
+  enabled: boolean;
+  authenticated: boolean;
+  user: AuthUser | null;
+  session_expires_at?: string | null;
+  message?: string;
 }
