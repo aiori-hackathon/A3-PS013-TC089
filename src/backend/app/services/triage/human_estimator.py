@@ -13,12 +13,13 @@ Calibration anchors drawn from published DFIR/SOC guidance:
   dominated by fixed overhead (tooling, normalisation, correlation, reporting).
 """
 
+import json
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.models.models import DetectionAlert, Event, EvidenceFile, ProcessingJob
+from app.models.models import AuditLog, DetectionAlert, Event, EvidenceFile, ProcessingJob
 
 # --- Phase constants (seconds) ---
 _SCHEMA_FAMILIARIZATION_PER_SOURCE = 180.0
@@ -79,6 +80,36 @@ class HumanTriageEstimator:
                     total += delta
                     measured = True
         return round(total, 3) if measured else None
+
+    def measured_analysis_seconds(self, investigation_id: str) -> Optional[float]:
+        """Return the measured ML analysis duration from the latest analysis audit."""
+        records = (
+            self.db.query(AuditLog)
+            .filter(
+                AuditLog.investigation_id == investigation_id,
+                AuditLog.action == "ANALYSIS_EXECUTED",
+            )
+            .order_by(AuditLog.timestamp.desc())
+            .limit(5)
+            .all()
+        )
+        for record in records:
+            try:
+                details = json.loads(record.details or "{}")
+            except (TypeError, ValueError):
+                continue
+            value = details.get("duration_seconds")
+            if isinstance(value, (int, float)) and value >= 0:
+                return round(float(value), 3)
+        return None
+
+    def measured_total_seconds(self, investigation_id: str) -> Optional[float]:
+        """Sum real ingestion/parsing and ML analysis durations."""
+        processing = self.measured_pipeline_seconds(investigation_id)
+        analysis = self.measured_analysis_seconds(investigation_id)
+        if processing is None and analysis is None:
+            return None
+        return round((processing or 0.0) + (analysis or 0.0), 3)
 
     def _timestamp_status_counts(self, investigation_id: str) -> Dict[str, int]:
         rows = (

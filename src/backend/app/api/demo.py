@@ -79,6 +79,18 @@ def _get_available_scenarios() -> List[ScenarioInfo]:
                 "Off-hours privileged activity detection",
             ],
         },
+        "scenario_4": {
+            "name": "Scenario 4: UPI Payment Fraud and Beneficiary Abuse",
+            "description": "Synthetic payment-operations incident: credential stuffing, unusual console login, maker-checker override, new beneficiary creation, below-threshold transfer splitting, and high-value UPI payout attempts.",
+            "difficulty": "Intermediate",
+            "source_types": ["payment_app.csv", "upi_gateway.json"],
+            "expected_findings": [
+                "Failed payment-console logins followed by a successful login from the same IP",
+                "Maker-checker privilege override and new beneficiary creation",
+                "Multiple below-threshold transfers and high-value UPI payout attempts",
+                "Risk-engine and policy-denial events linked in one chain",
+            ],
+        },
     }
 
     for sc_id, meta in scenario_defaults.items():

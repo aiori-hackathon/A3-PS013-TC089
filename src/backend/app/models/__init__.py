@@ -8,6 +8,7 @@ from app.models.models import (
     ProcessingJob,
     DetectionAlert,
     InvestigationReport,
+    ReportMetadata,
     AuditLog,
     TriageMeasurement,
 )
@@ -20,6 +21,7 @@ __all__ = [
     "ProcessingJob",
     "DetectionAlert",
     "InvestigationReport",
+    "ReportMetadata",
     "AuditLog",
     "TriageMeasurement",
 ]

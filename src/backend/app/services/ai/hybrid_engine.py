@@ -10,6 +10,12 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 import joblib
 
 from app.config import settings
+from app.services.detection.alert_parameters import (
+    EVENT_CONFIDENCE_MIN,
+    EVENT_OUTCOME_THRESHOLDS,
+    EVENT_RISK_WEIGHTS,
+    EVENT_SEVERITY_RULES,
+)
 
 CATEGORIES = [
     'AUTHENTICATION_SUCCESS','AUTHENTICATION_FAILURE','ACCESS_DENIED','SUSPICIOUS_REQUEST',
@@ -57,6 +63,8 @@ def status() -> Dict[str, Any]:
         b = load_bundle()
         metrics_path = _artifact_path().with_name('hybrid_metrics.json')
         metrics = json.loads(metrics_path.read_text()) if metrics_path.exists() else {}
+        validation = metrics.get('validation', {}) if isinstance(metrics.get('validation'), dict) else {}
+        grouped = validation.get('grouped_template_cv', {}) if isinstance(validation.get('grouped_template_cv'), dict) else {}
         return {
             'ready': True,
             'model': b.get('version', 'hybrid-model'),
@@ -67,23 +75,69 @@ def status() -> Dict[str, Any]:
                 'macro_f1': metrics.get('macro_f1'),
                 'macro_precision': metrics.get('macro_precision'),
                 'macro_recall': metrics.get('macro_recall'),
+                'train_samples': metrics.get('train_samples'),
+                'test_samples': metrics.get('test_samples'),
+                'grouped_accuracy': grouped.get('fold_accuracy_mean'),
+                'grouped_accuracy_std': grouped.get('fold_accuracy_std'),
+                'grouped_macro_f1': grouped.get('fold_macro_f1_mean'),
+                'grouped_macro_f1_std': grouped.get('fold_macro_f1_std'),
+                'grouped_weighted_f1': grouped.get('fold_weighted_f1_mean'),
+                'grouped_weighted_f1_std': grouped.get('fold_weighted_f1_std'),
+                'grouped_cv_folds': grouped.get('cv_folds'),
+                'grouped_test_samples': grouped.get('test_samples'),
+            },
+            'evaluation': {
+                'type': 'weak_label_random_holdout_and_grouped_template_cv',
+                'ground_truth': False,
+                'random_holdout': {
+                    'accuracy': metrics.get('accuracy'),
+                    'macro_f1': metrics.get('macro_f1'),
+                    'note': 'Random 20% split: similar templates appear in train and test.',
+                },
+                'grouped_template_cv': {
+                    'accuracy': grouped.get('fold_accuracy_mean'),
+                    'accuracy_std': grouped.get('fold_accuracy_std'),
+                    'macro_f1': grouped.get('fold_macro_f1_mean'),
+                    'macro_f1_std': grouped.get('fold_macro_f1_std'),
+                    'weighted_f1': grouped.get('fold_weighted_f1_mean'),
+                    'weighted_f1_std': grouped.get('fold_weighted_f1_std'),
+                    'cv_folds': grouped.get('cv_folds'),
+                    'note': (
+                        '5-fold grouped-by-template cross-validation, averaged across folds: harder, '
+                        'more honest unseen-log estimate. Labels are weak/semi-supervised, not '
+                        'analyst-confirmed ground truth.'
+                    ),
+                },
+                'note': (
+                    'The grouped-template cross-validation is the better unseen-log estimate; neither check is '
+                    'an independent ground-truth measurement and this is not a production false-positive rate.'
+                ),
             },
             'error': None,
         }
     except Exception as exc:
-        return {'ready': False, 'model': 'unavailable', 'training_samples': 0, 'categories': CATEGORIES, 'metrics': {}, 'error': str(exc)}
+        return {
+            'ready': False,
+            'model': 'unavailable',
+            'training_samples': 0,
+            'categories': CATEGORIES,
+            'metrics': {},
+            'evaluation': {'type': 'unavailable', 'ground_truth': False, 'note': ''},
+            'error': str(exc),
+        }
 
 
-def _normalize_anomaly(raw_scores) -> List[float]:
-    b = load_bundle()
-    amin = float(b.get('anomaly_min', 0.0))
-    amax = float(b.get('anomaly_max', 1.0))
-    denom = (amax - amin) or 1e-9
-    out = []
-    for s in raw_scores:
-        v = (float(-s) - amin) / denom if False else None
-    # caller passes decision_function? We'll compute from score_samples. Easier: pass raw -score_samples.
-    return out
+def _category_risks() -> Dict[str, float]:
+    path = _artifact_path().with_name('category_risk.json')
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text())
+    except Exception:
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {str(key): float(value) for key, value in data.items()}
 
 
 def _explanation(category: str, confidence: float, anomaly_score: float, outcome: str) -> str:
@@ -115,36 +169,40 @@ def predict_texts(texts: List[str]) -> List[Dict[str, Any]]:
     amin = float(b.get('anomaly_min', float(raw_anom.min())))
     amax = float(b.get('anomaly_max', float(raw_anom.max())))
     denom = (amax - amin) or 1e-9
+    category_risks = _category_risks()
     results = []
     for i, text in enumerate(texts):
         cat = str(classes[pred_idx[i]])
         conf = float(probs[i][pred_idx[i]])
         an = float((raw_anom[i] - amin) / denom)
         an = max(0.0, min(1.0, an))
-        # outcome logic
-        suspicious_cats = {'AUTHENTICATION_FAILURE','ACCESS_DENIED','SUSPICIOUS_REQUEST','WEB_RECONNAISSANCE','CONFIGURATION_ACCESS','PRIVILEGE_RELATED','APPLICATION_ERROR'}
-        text_l = (text or '').lower()
-        benign_http = (' 200 ' in text_l or 'status_code 200' in text_l) and not any(x in text_l for x in ['/etc/passwd','.env','phpmyadmin','wp-admin','../','<script>','union select','cmd=', 'powershell'])
-        if conf < 0.45:
+        prior = category_risks.get(cat, 0.0)
+        risk = (
+            EVENT_RISK_WEIGHTS['anomaly'] * an
+            + EVENT_RISK_WEIGHTS['low_confidence'] * (1.0 - conf)
+            + EVENT_RISK_WEIGHTS['category_prior'] * prior
+        )
+        if conf < EVENT_CONFIDENCE_MIN:
             outcome = 'Needs Investigation'
-        elif an >= 0.80:
+        elif risk >= EVENT_OUTCOME_THRESHOLDS['anomalous']:
             outcome = 'Anomalous'
-        elif cat in suspicious_cats and conf >= 0.55:
+        elif risk >= EVENT_OUTCOME_THRESHOLDS['suspicious']:
             outcome = 'Suspicious'
-        elif an >= 0.65 and cat != 'AUTHENTICATION_SUCCESS':
-            outcome = 'Suspicious'
-        elif cat in suspicious_cats:
+        elif risk >= EVENT_OUTCOME_THRESHOLDS['needs_investigation']:
             outcome = 'Needs Investigation'
         else:
             outcome = 'Normal'
-        if benign_http and outcome == 'Needs Investigation' and cat in ('WEB_RECONNAISSANCE','ACCESS_DENIED','SUSPICIOUS_REQUEST') and conf < 0.65:
-            outcome = 'Normal' 
-        severity = 'INFO'
-        if outcome == 'Anomalous': severity = 'HIGH'
-        elif outcome == 'Suspicious': severity = 'MEDIUM' if conf < 0.8 else 'HIGH'
-        elif outcome == 'Needs Investigation': severity = 'LOW'
-        if cat in ('PRIVILEGE_RELATED','CONFIGURATION_ACCESS') and outcome in ('Suspicious','Anomalous'):
-            severity = 'CRITICAL' if conf > 0.85 else 'HIGH'
+        severity = EVENT_SEVERITY_RULES['normal']
+        if outcome == 'Anomalous':
+            severity = EVENT_SEVERITY_RULES['anomalous']
+        elif outcome == 'Suspicious':
+            severity = (
+                EVENT_SEVERITY_RULES['suspicious_high_confidence']
+                if conf >= EVENT_SEVERITY_RULES['suspicious_high_confidence_min']
+                else EVENT_SEVERITY_RULES['suspicious_low_confidence']
+            )
+        elif outcome == 'Needs Investigation':
+            severity = EVENT_SEVERITY_RULES['needs_investigation']
         results.append({
             'predicted_category': cat,
             'classification_confidence': round(conf, 4),

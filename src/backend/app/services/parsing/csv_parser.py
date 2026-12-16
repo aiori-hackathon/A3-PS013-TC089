@@ -10,7 +10,8 @@ from app.services.normalization.event_normalizer import categorize_event, normal
 
 TIMESTAMP_COLUMNS = [
     "timestamp", "@timestamp", "datetime", "date_time", "time", "date",
-    "ts", "event_time", "log_time", "event_timestamp"
+    "ts", "event_time", "log_time", "event_timestamp",
+    "normalized_timestamp_utc", "normalized_timestamp"
 ]
 
 SEVERITY_COLUMNS = [

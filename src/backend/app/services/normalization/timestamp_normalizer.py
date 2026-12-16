@@ -18,6 +18,7 @@ CONVERSION_STATUS = {
     "SOURCE_TZ_USED": "No timezone info; used investigator-provided source timezone",
     "UNCERTAIN": "No timezone info and no source timezone provided; timestamp uncertain",
     "SYSLOG_NO_YEAR": "Syslog format lacks year; estimated from context",
+    "APACHE_ACCESS_NO_TZ": "Apache access log format with timezone offset, converted to UTC",
     "CLOCK_SKEW_ADJUSTED": "Timestamp adjusted by investigator-provided clock skew offset",
     "UNIX_TIMESTAMP": "Unix epoch timestamp converted to UTC",
     "INVALID": "Could not parse timestamp",
@@ -27,6 +28,11 @@ CONVERSION_STATUS = {
 # Regex for syslog timestamp: "Oct 30 10:15:23" or "Oct  5 09:12:00"
 SYSLOG_TS_REGEX = re.compile(
     r"^(?P<month>[A-Za-z]{3})\s+(?P<day>\d{1,2})\s+(?P<time>\d{2}:\d{2}:\d{2})(?:\.(?P<micro>\d+))?$"
+)
+
+# Regex for Apache access log timestamp: "10/Oct/2000:13:55:36 -0700"
+APACHE_ACCESS_TS_REGEX = re.compile(
+    r"^(?P<day>\d{1,2})/(?P<month>[A-Za-z]{3})/(?P<year>\d{4}):(?P<hour>\d{2}):(?P<minute>\d{2}):(?P<second>\d{2})\s+(?P<offset>[+-]\d{4})$"
 )
 
 MONTH_MAP = {
@@ -166,6 +172,47 @@ def normalize_timestamp(
                     "normalized_utc": None,
                     "status": "INVALID",
                     "assumptions": f"Malformed syslog date components: {str(e)}",
+                }
+
+    # 2b. Check for Apache access log format (e.g. "10/Oct/2000:13:55:36 -0700")
+    apache_match = APACHE_ACCESS_TS_REGEX.match(raw_str)
+    if apache_match:
+        day_str = apache_match.group("day")
+        mon_str = apache_match.group("month")
+        year_str = apache_match.group("year")
+        hour_str = apache_match.group("hour")
+        minute_str = apache_match.group("minute")
+        second_str = apache_match.group("second")
+        offset_str = apache_match.group("offset")
+        month = MONTH_MAP.get(mon_str.capitalize())
+        if month:
+            try:
+                day = int(day_str)
+                year = int(year_str)
+                hour = int(hour_str)
+                minute = int(minute_str)
+                second = int(second_str)
+                # Parse offset like -0700 or +0530
+                offset_sign = 1 if offset_str[0] == "+" else -1
+                offset_hours = int(offset_str[1:3])
+                offset_minutes = int(offset_str[3:5])
+                total_offset_seconds = offset_sign * (offset_hours * 3600 + offset_minutes * 60)
+                
+                parsed_dt = datetime(year, month, day, hour, minute, second)
+                # Apply offset to get UTC
+                dt_utc = parsed_dt - timedelta(seconds=total_offset_seconds)
+                return {
+                    "original": raw_str,
+                    "normalized_utc": dt_utc.replace(tzinfo=None),
+                    "status": "APACHE_ACCESS_NO_TZ",
+                    "assumptions": f"Apache access log format with explicit offset {offset_str}; converted to UTC.",
+                }
+            except Exception as e:
+                return {
+                    "original": raw_str,
+                    "normalized_utc": None,
+                    "status": "INVALID",
+                    "assumptions": f"Malformed Apache access log timestamp: {str(e)}",
                 }
 
     # 3. Standard parsing (ISO 8601, RFC 3339, common formats)

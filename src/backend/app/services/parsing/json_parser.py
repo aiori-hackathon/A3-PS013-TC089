@@ -17,7 +17,24 @@ from app.services.normalization.event_normalizer import categorize_event, normal
 
 
 class JSONParser(BaseParser):
-    """Parses JSON documents, nested event objects, and JSON Lines."""
+    """Parses JSON documents, nested event objects, and JSON Lines.
+
+    Forensic guarantee: every non-blank input line yields exactly one
+    ParsedRecord. Malformed lines are returned as FAILED records (with the
+    raw content preserved) instead of being silently dropped, so that the
+    ingestion job's OK + PARTIAL + FAILED counts always reconcile with the
+    number of input records.
+    """
+
+    @staticmethod
+    def _failed_record(raw_line: str, reason: str) -> ParsedRecord:
+        """Build a FAILED record for an unparseable line, preserving the raw content."""
+        return ParsedRecord(
+            raw_record=raw_line[:2000],
+            description=f"Malformed JSON line: {reason}",
+            parsing_status="FAILED",
+            extra_fields={"error": "JSONDecodeError", "reason": reason},
+        )
 
     def _flatten_one_level(self, d: Dict[str, Any], parent_key: str = "", sep: str = "_") -> Dict[str, Any]:
         """Flatten dictionary by exactly one level to surface nested fields."""
@@ -33,6 +50,47 @@ class JSONParser(BaseParser):
                 items.append((new_key, v))
         return dict(items)
 
+    def _coerce_scalar(self, value: Any) -> str:
+        """Reduce a structured JSON value to a single scalar field value.
+
+        Cloud and microservices payloads frequently nest the identity of an
+        actor under an object ({"user": {"name": "admin"}}). Flattening turns
+        the parent key into a JSON string, which is useless as a username, so
+        a meaningful leaf is preferred here.
+        """
+        # Flattening encodes nested objects as JSON text; re-open them so the
+        # leaf extraction below can apply.
+        if isinstance(value, str):
+            stripped = value.strip()
+            if stripped.startswith("{") and stripped.endswith("}"):
+                try:
+                    decoded = json.loads(stripped)
+                except Exception:
+                    decoded = None
+                if isinstance(decoded, dict):
+                    value = decoded
+
+        if isinstance(value, dict):
+            for preferred in ("name", "username", "user_name", "value", "id", "account"):
+                for key, nested in value.items():
+                    if str(key).strip().lower() == preferred and isinstance(nested, (str, int, float, bool)):
+                        return str(nested).strip()
+            for nested in value.values():
+                if isinstance(nested, (str, int, float, bool)) and str(nested).strip():
+                    return str(nested).strip()
+            return ""
+
+        if isinstance(value, list):
+            for nested in value:
+                if isinstance(nested, (str, int, float, bool)) and str(nested).strip():
+                    return str(nested).strip()
+            return ""
+
+        if isinstance(value, bool):
+            return "true" if value else "false"
+
+        return str(value).strip()
+
     def _find_field_match(self, row: Dict[str, Any], candidates: List[str]) -> Optional[str]:
         """Find matching value from flattened map."""
         normalized_row = {
@@ -43,13 +101,13 @@ class JSONParser(BaseParser):
         for candidate in candidates:
             cand_norm = candidate.lower().replace(" ", "_").replace("-", "_")
             if cand_norm in normalized_row and normalized_row[cand_norm] is not None:
-                val = str(normalized_row[cand_norm]).strip()
+                val = self._coerce_scalar(normalized_row[cand_norm])
                 if val and val.lower() != "none" and val.lower() != "null":
                     return val
             # Nested JSON is flattened as parent_child; match the leaf field too.
             for key, value in normalized_row.items():
                 if key.endswith(f"_{cand_norm}") and value is not None:
-                    val = str(value).strip()
+                    val = self._coerce_scalar(value)
                     if val and val.lower() != "none" and val.lower() != "null":
                         return val
         return None
@@ -152,10 +210,14 @@ class JSONParser(BaseParser):
                 continue
             try:
                 item = json.loads(line_str)
-            except Exception:
+            except Exception as exc:
+                # Forensic accounting: never silently drop a record.
+                yield self._failed_record(line_str, str(exc))
                 continue
             if isinstance(item, dict):
                 yield self._parse_single_dict(item, line_str, default_source)
+            else:
+                yield self._failed_record(line_str, f"line is {type(item).__name__}, not an object")
 
     def parse(self, content: str, default_source: Optional[str] = "JSON_IMPORT") -> List[ParsedRecord]:
         """Parse JSON array, single JSON object, or JSON Lines (NDJSON)."""
@@ -185,17 +247,20 @@ class JSONParser(BaseParser):
         except json.JSONDecodeError:
             pass
 
-        # Attempt 2: JSON Lines (NDJSON)
+        # Attempt 2: JSON Lines (NDJSON) — every non-blank line yields a record.
         lines = [line.strip() for line in clean_content.splitlines() if line.strip()]
         ndjson_parsed = 0
         for line in lines:
             try:
                 line_data = json.loads(line)
-                if isinstance(line_data, dict):
-                    records.append(self._parse_single_dict(line_data, line, default_source))
-                    ndjson_parsed += 1
-            except Exception:
+            except Exception as exc:
+                records.append(self._failed_record(line, str(exc)))
                 continue
+            if isinstance(line_data, dict):
+                records.append(self._parse_single_dict(line_data, line, default_source))
+                ndjson_parsed += 1
+            else:
+                records.append(self._failed_record(line, f"line is {type(line_data).__name__}, not an object"))
 
         if ndjson_parsed > 0:
             return records

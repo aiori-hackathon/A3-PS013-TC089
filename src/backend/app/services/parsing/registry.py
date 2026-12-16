@@ -5,9 +5,12 @@ from typing import Dict, Iterable, Optional, Tuple
 from app.services.parsing.apache_parser import ApacheParser
 from app.services.parsing.base_parser import BaseParser
 from app.services.parsing.csv_parser import CSVParser
+from app.services.parsing.elf_parser import ELFParser
+from app.services.parsing.gelf_parser import GELFParser
 from app.services.parsing.generic_parser import GenericParser
 from app.services.parsing.json_parser import JSONParser
 from app.services.parsing.syslog_parser import SyslogParser
+from app.services.parsing.windows_event_parser import WindowsEventParser
 
 
 class ParserRegistry:
@@ -52,8 +55,19 @@ class ParserRegistry:
 parser_registry = ParserRegistry()
 parser_registry.register("json", JSONParser(), aliases=("jsonl", "ndjson"))
 parser_registry.register("csv", CSVParser(), aliases=("delimited",))
-parser_registry.register("syslog", SyslogParser(), aliases=("auth", "authlog"))
-parser_registry.register("apache", ApacheParser(), aliases=("httpd", "access", "error"))
+parser_registry.register("syslog", SyslogParser(), aliases=("auth", "authlog", "rfc3164", "rfc5424"))
+parser_registry.register("apache", ApacheParser(), aliases=("httpd", "access", "error", "clf"))
+parser_registry.register(
+    "elf",
+    ELFParser(),
+    aliases=("w3c", "extended", "iis", "ncsa", "elf"),
+)
+parser_registry.register(
+    "windows_event",
+    WindowsEventParser(),
+    aliases=("evtx", "windows", "winlog", "xml", "eventlog"),
+)
+parser_registry.register("gelf", GELFParser(), aliases=("graylog",))
 parser_registry.register(
     "generic",
     GenericParser(),

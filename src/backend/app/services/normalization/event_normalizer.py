@@ -106,6 +106,38 @@ EVENT_CATEGORIES = {
 
 SEVERITY_LEVELS = ["DEBUG", "INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"]
 
+# Canonical authentication event_type vocabulary. These map common auth log
+# tokens (including the legacy SSH forms) to canonical forensic categories by
+# exact match on the normalized token, so varied vocabulary still categorizes
+# correctly even when the message text does not contain a category keyword.
+# Only the derived event_category is set here; the original event_type,
+# raw_record and extra_fields are never modified.
+EVENT_TYPE_ALIASES = {
+    "LOGIN_FAILURE": {
+        "auth_failure", "auth_fail", "authentication_failure", "authentication_failed",
+        "login_failure", "login_failed", "failed_login", "failed_auth",
+        "failed_authentication", "invalid_login", "invalid_user", "login_denied",
+        "bad_credentials", "sshd_failed_password", "sshd_invalid_user",
+    },
+    "LOGIN_SUCCESS": {
+        "login_success", "login_ok", "successful_login", "authenticated",
+        "auth_success", "authentication_success", "successful_auth",
+        "session_opened", "accepted_password", "logged_in", "sshd_login_success",
+    },
+}
+
+
+def _normalize_event_type_token(event_type: Optional[str]) -> str:
+    """Normalize an event_type token for exact alias lookup (lowercase, _ separated)."""
+    return (
+        str(event_type or "")
+        .strip()
+        .lower()
+        .replace("-", "_")
+        .replace(" ", "_")
+        .replace(".", "_")
+    )
+
 
 def categorize_event(
     description: Optional[str] = None,
@@ -128,6 +160,15 @@ def categorize_event(
         if re.search(r'"(?:status|status_code|http_status)"\s*:\s*"?5\d{2}\b', str(raw_record or ""), re.I):
             return "APPLICATION_ERROR"
         return "HTTP_REQUEST"
+
+    # Canonical authentication vocabulary aliases: exact token match before the
+    # free-text keyword scan, so structured auth event_type values map to the
+    # canonical LOGIN_FAILURE / LOGIN_SUCCESS categories deterministically.
+    type_token = _normalize_event_type_token(event_type)
+    if type_token:
+        for category in ("LOGIN_FAILURE", "LOGIN_SUCCESS"):
+            if type_token in EVENT_TYPE_ALIASES[category]:
+                return category
 
     # Prioritize specific high-fidelity categories first
     # 1. Login Failure vs Success

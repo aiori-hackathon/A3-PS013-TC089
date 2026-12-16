@@ -12,6 +12,7 @@ from app.models.models import EvidenceFile, Investigation
 from app.schemas.schemas import IntegrityChainResult
 from app.services.hashing.hasher import calculate_sha256
 from app.services.security.audit_chain import verify_audit_chain
+from app.services.security.runtime_monitor import check_evidence_integrity, get_status as get_rtm_status
 
 
 router = APIRouter(tags=["Integrity"])
@@ -55,3 +56,16 @@ def verify_investigation_integrity(investigation_id: str, db: Session = Depends(
         broken_at_sequence=chain.get("broken_at_sequence"),
         evidence_mismatches=mismatches,
     )
+
+
+
+@router.get("/integrity/runtime")
+def runtime_tamper_status():
+    """Return the latest Runtime Tamper Monitoring (RTM) status."""
+    return get_rtm_status()
+
+
+@router.post("/integrity/runtime/check")
+def run_runtime_tamper_check(db: Session = Depends(get_db)):
+    """Re-hash all evidence and verify signed manifests on demand."""
+    return check_evidence_integrity(db)

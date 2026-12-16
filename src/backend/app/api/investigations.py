@@ -1,12 +1,16 @@
 """Investigations and Dashboard API routes."""
 
 import json
+import logging
+import shutil
 from datetime import datetime
+from pathlib import Path
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
+from app.config import settings
 from app.database import get_db
 from app.services.cache import get_cached, invalidate_cache, set_cached
 from app.models.models import (
@@ -16,6 +20,7 @@ from app.models.models import (
     DetectionAlert,
     AuditLog,
     IntegrityVerification,
+    InvestigationReport,
     ProcessingJob,
     TriageMeasurement,
     generate_uuid,
@@ -34,6 +39,39 @@ from app.schemas.schemas import (
 )
 
 router = APIRouter(tags=["Investigations"])
+logger = logging.getLogger(__name__)
+
+
+def _remove_tree_within(root: Path, target: Path) -> bool:
+    """Remove a directory only when it resolves inside the configured root."""
+    resolved_root = root.resolve()
+    resolved_target = target.resolve()
+    if resolved_target == resolved_root or resolved_root not in resolved_target.parents:
+        logger.warning("Refusing to remove path outside %s: %s", resolved_root, resolved_target)
+        return False
+    if resolved_target.is_dir():
+        try:
+            shutil.rmtree(resolved_target)
+            return True
+        except OSError as exc:
+            logger.warning("Could not remove evidence directory %s: %s", resolved_target, exc)
+    return False
+
+
+def _remove_file_within(root: Path, target: Path) -> bool:
+    """Remove a file only when it resolves inside the configured root."""
+    resolved_root = root.resolve()
+    resolved_target = target.resolve()
+    if resolved_root not in resolved_target.parents:
+        logger.warning("Refusing to remove file outside %s: %s", resolved_root, resolved_target)
+        return False
+    if resolved_target.is_file():
+        try:
+            resolved_target.unlink()
+            return True
+        except OSError as exc:
+            logger.warning("Could not remove report file %s: %s", resolved_target, exc)
+    return False
 
 
 def _counts_by_investigation(db: Session, model, investigation_ids: List[str]) -> dict:
@@ -180,7 +218,7 @@ def update_investigation(investigation_id: str, payload: InvestigationUpdate, db
 
 @router.delete("/investigations/{investigation_id}", status_code=status.HTTP_200_OK)
 def delete_investigation(investigation_id: str, db: Session = Depends(get_db)):
-    """Delete an investigation and cascade delete all associated evidence, events, and reports."""
+    """Delete an investigation, its database rows, stored evidence, and generated reports."""
     inv = db.query(Investigation).filter(Investigation.id == investigation_id).first()
     if not inv:
         raise HTTPException(
@@ -188,10 +226,29 @@ def delete_investigation(investigation_id: str, db: Session = Depends(get_db)):
             detail=f"Investigation with ID '{investigation_id}' was not found."
         )
 
+    report_paths = [
+        Path(report.file_path)
+        for report in db.query(InvestigationReport)
+        .filter(InvestigationReport.investigation_id == investigation_id)
+        .all()
+    ]
+
     db.delete(inv)
     db.commit()
     invalidate_cache()
-    return {"message": f"Investigation '{investigation_id}' and all associated artifacts deleted successfully."}
+
+    removed_files = 0
+    evidence_dir = Path(settings.EVIDENCE_STORAGE_PATH) / investigation_id
+    if _remove_tree_within(Path(settings.EVIDENCE_STORAGE_PATH), evidence_dir):
+        removed_files += 1
+    for report_path in report_paths:
+        if _remove_file_within(Path(settings.REPORTS_PATH), report_path):
+            removed_files += 1
+
+    return {
+        "message": f"Investigation '{investigation_id}' and all associated artifacts deleted successfully.",
+        "removed_storage_items": removed_files,
+    }
 
 
 @router.post("/investigations/{investigation_id}/archive", response_model=InvestigationResponse)

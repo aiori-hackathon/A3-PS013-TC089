@@ -1,8 +1,11 @@
 {
-  "accuracy": 0.957469244288225,
-  "macro_precision": 0.8004255529231201,
-  "macro_recall": 0.8463859872675394,
-  "macro_f1": 0.8201099124410065,
+  "accuracy": 0.9682636557827281,
+  "macro_precision": 0.8523782234445229,
+  "macro_recall": 0.8910797160644274,
+  "macro_f1": 0.8678050288536726,
+  "weighted_precision": 0.9684344636082134,
+  "weighted_recall": 0.9682636557827281,
+  "weighted_f1": 0.9682853408198726,
   "labels": [
     "ACCESS_DENIED",
     "APPLICATION_ERROR",
@@ -17,46 +20,46 @@
   ],
   "confusion_matrix": [
     [
-      12,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
+      35,
       1,
-      0
-    ],
-    [
-      1,
-      53,
-      0,
-      0,
-      1,
-      7,
-      0,
-      0,
-      25,
-      0
-    ],
-    [
-      0,
-      0,
-      155,
       0,
       0,
       0,
-      0,
-      0,
-      0,
-      0
-    ],
-    [
-      0,
+      2,
       0,
       0,
       3,
+      0
+    ],
+    [
+      0,
+      84,
+      0,
+      0,
+      0,
+      8,
+      0,
+      0,
+      16,
+      0
+    ],
+    [
+      0,
+      0,
+      398,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      26,
       0,
       0,
       0,
@@ -69,28 +72,62 @@
       0,
       0,
       0,
-      3,
+      5,
       0,
       0,
       0,
       0,
-      0
-    ],
-    [
-      1,
-      19,
-      1,
-      0,
-      0,
-      1163,
-      0,
-      0,
-      39,
       1
     ],
     [
+      1,
+      10,
       0,
       0,
+      0,
+      1273,
+      0,
+      1,
+      27,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      21,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0
+    ],
+    [
+      2,
+      13,
+      1,
+      0,
+      1,
+      16,
+      0,
+      0,
+      1328,
+      0
+    ],
+    [
       0,
       0,
       0,
@@ -98,122 +135,1657 @@
       1,
       0,
       0,
-      0
-    ],
-    [
       0,
       0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      66,
-      0,
-      0
-    ],
-    [
-      3,
-      14,
-      0,
-      0,
-      0,
-      7,
-      0,
-      0,
-      1268,
-      0
-    ],
-    [
-      0,
-      0,
-      0,
-      0,
-      0,
-      1,
-      0,
-      0,
-      0,
-      0
+      1
     ]
   ],
   "classification_report": {
     "ACCESS_DENIED": {
-      "precision": 0.7058823529411765,
-      "recall": 0.9230769230769231,
-      "f1-score": 0.8,
-      "support": 13.0
+      "precision": 0.9210526315789473,
+      "recall": 0.8536585365853658,
+      "f1-score": 0.8860759493670886,
+      "support": 41.0
     },
     "APPLICATION_ERROR": {
-      "precision": 0.6162790697674418,
-      "recall": 0.6091954022988506,
-      "f1-score": 0.6127167630057804,
-      "support": 87.0
+      "precision": 0.7777777777777778,
+      "recall": 0.7777777777777778,
+      "f1-score": 0.7777777777777778,
+      "support": 108.0
     },
     "AUTHENTICATION_FAILURE": {
-      "precision": 0.9935897435897436,
+      "precision": 0.9974937343358395,
       "recall": 1.0,
-      "f1-score": 0.9967845659163987,
-      "support": 155.0
+      "f1-score": 0.998745294855709,
+      "support": 398.0
     },
     "AUTHENTICATION_SUCCESS": {
       "precision": 1.0,
       "recall": 1.0,
       "f1-score": 1.0,
-      "support": 3.0
+      "support": 26.0
     },
     "CONFIGURATION_ACCESS": {
-      "precision": 0.75,
-      "recall": 1.0,
-      "f1-score": 0.8571428571428571,
-      "support": 3.0
+      "precision": 0.7142857142857143,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.7692307692307693,
+      "support": 6.0
     },
     "NETWORK_RELATED": {
-      "precision": 0.9872665534804754,
-      "recall": 0.9501633986928104,
-      "f1-score": 0.9683597002497918,
-      "support": 1224.0
+      "precision": 0.9799846035411856,
+      "recall": 0.9702743902439024,
+      "f1-score": 0.9751053236307928,
+      "support": 1312.0
     },
     "PRIVILEGE_RELATED": {
       "precision": 1.0,
       "recall": 1.0,
       "f1-score": 1.0,
-      "support": 1.0
+      "support": 21.0
     },
     "SUSPICIOUS_REQUEST": {
-      "precision": 1.0,
+      "precision": 0.6666666666666666,
       "recall": 1.0,
-      "f1-score": 1.0,
-      "support": 66.0
+      "f1-score": 0.8,
+      "support": 2.0
     },
     "UNKNOWN_NEEDS_INVESTIGATION": {
-      "precision": 0.9512378094523631,
-      "recall": 0.9814241486068112,
-      "f1-score": 0.9660952380952381,
-      "support": 1292.0
+      "precision": 0.9665211062590975,
+      "recall": 0.9757531227038942,
+      "f1-score": 0.9711151736745887,
+      "support": 1361.0
     },
     "WEB_RECONNAISSANCE": {
-      "precision": 0.0,
-      "recall": 0.0,
-      "f1-score": 0.0,
-      "support": 1.0
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1-score": 0.5,
+      "support": 2.0
     },
-    "accuracy": 0.957469244288225,
+    "accuracy": 0.9682636557827281,
     "macro avg": {
-      "precision": 0.8004255529231201,
-      "recall": 0.8463859872675394,
-      "f1-score": 0.8201099124410065,
-      "support": 2845.0
+      "precision": 0.8523782234445229,
+      "recall": 0.8910797160644274,
+      "f1-score": 0.8678050288536726,
+      "support": 3277.0
     },
     "weighted avg": {
-      "precision": 0.9583348580622031,
-      "recall": 0.957469244288225,
-      "f1-score": 0.9575559632319038,
-      "support": 2845.0
+      "precision": 0.9684344636082134,
+      "recall": 0.9682636557827281,
+      "f1-score": 0.9682853408198726,
+      "support": 3277.0
     }
   },
-  "test_samples": 2845,
-  "train_samples": 11376,
-  "anomaly_score_min": 0.29426819491986167,
-  "anomaly_score_max": 0.34247991301373487
+  "test_samples": 3277,
+  "train_samples": 13107,
+  "validation": {
+    "random_stratified": {
+      "accuracy": 0.9682636557827281,
+      "macro_precision": 0.8523782234445229,
+      "macro_recall": 0.8910797160644274,
+      "macro_f1": 0.8678050288536726,
+      "weighted_precision": 0.9684344636082134,
+      "weighted_recall": 0.9682636557827281,
+      "weighted_f1": 0.9682853408198726,
+      "labels": [
+        "ACCESS_DENIED",
+        "APPLICATION_ERROR",
+        "AUTHENTICATION_FAILURE",
+        "AUTHENTICATION_SUCCESS",
+        "CONFIGURATION_ACCESS",
+        "NETWORK_RELATED",
+        "PRIVILEGE_RELATED",
+        "SUSPICIOUS_REQUEST",
+        "UNKNOWN_NEEDS_INVESTIGATION",
+        "WEB_RECONNAISSANCE"
+      ],
+      "confusion_matrix": [
+        [
+          35,
+          1,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          84,
+          0,
+          0,
+          0,
+          8,
+          0,
+          0,
+          16,
+          0
+        ],
+        [
+          0,
+          0,
+          398,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          26,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          10,
+          0,
+          0,
+          0,
+          1273,
+          0,
+          1,
+          27,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          21,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          2,
+          13,
+          1,
+          0,
+          1,
+          16,
+          0,
+          0,
+          1328,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "classification_report": {
+        "ACCESS_DENIED": {
+          "precision": 0.9210526315789473,
+          "recall": 0.8536585365853658,
+          "f1-score": 0.8860759493670886,
+          "support": 41.0
+        },
+        "APPLICATION_ERROR": {
+          "precision": 0.7777777777777778,
+          "recall": 0.7777777777777778,
+          "f1-score": 0.7777777777777778,
+          "support": 108.0
+        },
+        "AUTHENTICATION_FAILURE": {
+          "precision": 0.9974937343358395,
+          "recall": 1.0,
+          "f1-score": 0.998745294855709,
+          "support": 398.0
+        },
+        "AUTHENTICATION_SUCCESS": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 26.0
+        },
+        "CONFIGURATION_ACCESS": {
+          "precision": 0.7142857142857143,
+          "recall": 0.8333333333333334,
+          "f1-score": 0.7692307692307693,
+          "support": 6.0
+        },
+        "NETWORK_RELATED": {
+          "precision": 0.9799846035411856,
+          "recall": 0.9702743902439024,
+          "f1-score": 0.9751053236307928,
+          "support": 1312.0
+        },
+        "PRIVILEGE_RELATED": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 21.0
+        },
+        "SUSPICIOUS_REQUEST": {
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1-score": 0.8,
+          "support": 2.0
+        },
+        "UNKNOWN_NEEDS_INVESTIGATION": {
+          "precision": 0.9665211062590975,
+          "recall": 0.9757531227038942,
+          "f1-score": 0.9711151736745887,
+          "support": 1361.0
+        },
+        "WEB_RECONNAISSANCE": {
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1-score": 0.5,
+          "support": 2.0
+        },
+        "accuracy": 0.9682636557827281,
+        "macro avg": {
+          "precision": 0.8523782234445229,
+          "recall": 0.8910797160644274,
+          "f1-score": 0.8678050288536726,
+          "support": 3277.0
+        },
+        "weighted avg": {
+          "precision": 0.9684344636082134,
+          "recall": 0.9682636557827281,
+          "f1-score": 0.9682853408198726,
+          "support": 3277.0
+        }
+      },
+      "test_samples": 3277,
+      "train_samples": 13107
+    },
+    "grouped_template_cv": {
+      "accuracy": 0.885498046875,
+      "macro_precision": 0.788947361083786,
+      "macro_recall": 0.828140259342389,
+      "macro_f1": 0.7975472851184424,
+      "weighted_precision": 0.9267575361473943,
+      "weighted_recall": 0.885498046875,
+      "weighted_f1": 0.8986105680559813,
+      "labels": [
+        "ACCESS_DENIED",
+        "APPLICATION_ERROR",
+        "AUTHENTICATION_FAILURE",
+        "AUTHENTICATION_SUCCESS",
+        "CONFIGURATION_ACCESS",
+        "NETWORK_RELATED",
+        "PRIVILEGE_RELATED",
+        "SUSPICIOUS_REQUEST",
+        "UNKNOWN_NEEDS_INVESTIGATION",
+        "WEB_RECONNAISSANCE"
+      ],
+      "confusion_matrix": [
+        [
+          191,
+          1,
+          0,
+          0,
+          1,
+          6,
+          0,
+          0,
+          4,
+          1
+        ],
+        [
+          2,
+          366,
+          0,
+          0,
+          1,
+          41,
+          0,
+          0,
+          132,
+          0
+        ],
+        [
+          0,
+          0,
+          1991,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          132,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          23,
+          2,
+          0,
+          0,
+          2,
+          1
+        ],
+        [
+          3,
+          873,
+          6,
+          0,
+          0,
+          5165,
+          0,
+          7,
+          506,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          100,
+          0,
+          3,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1,
+          4,
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          200,
+          1,
+          0,
+          4,
+          69,
+          1,
+          0,
+          6528,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          10
+        ]
+      ],
+      "classification_report": {
+        "ACCESS_DENIED": {
+          "precision": 0.9646464646464646,
+          "recall": 0.9362745098039216,
+          "f1-score": 0.9502487562189055,
+          "support": 204.0
+        },
+        "APPLICATION_ERROR": {
+          "precision": 0.2539902845246357,
+          "recall": 0.6752767527675276,
+          "f1-score": 0.3691376701966717,
+          "support": 542.0
+        },
+        "AUTHENTICATION_FAILURE": {
+          "precision": 0.9964964964964965,
+          "recall": 1.0,
+          "f1-score": 0.9982451742291301,
+          "support": 1991.0
+        },
+        "AUTHENTICATION_SUCCESS": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 132.0
+        },
+        "CONFIGURATION_ACCESS": {
+          "precision": 0.7419354838709677,
+          "recall": 0.7931034482758621,
+          "f1-score": 0.7666666666666667,
+          "support": 29.0
+        },
+        "NETWORK_RELATED": {
+          "precision": 0.9769245318706261,
+          "recall": 0.7873475609756098,
+          "f1-score": 0.8719507048197856,
+          "support": 6560.0
+        },
+        "PRIVILEGE_RELATED": {
+          "precision": 0.9900990099009901,
+          "recall": 0.970873786407767,
+          "f1-score": 0.9803921568627451,
+          "support": 103.0
+        },
+        "SUSPICIOUS_REQUEST": {
+          "precision": 0.2222222222222222,
+          "recall": 0.25,
+          "f1-score": 0.23529411764705882,
+          "support": 8.0
+        },
+        "UNKNOWN_NEEDS_INVESTIGATION": {
+          "precision": 0.9098257839721254,
+          "recall": 0.9594356261022927,
+          "f1-score": 0.9339723871521568,
+          "support": 6804.0
+        },
+        "WEB_RECONNAISSANCE": {
+          "precision": 0.8333333333333334,
+          "recall": 0.9090909090909091,
+          "f1-score": 0.8695652173913043,
+          "support": 11.0
+        },
+        "accuracy": 0.885498046875,
+        "macro avg": {
+          "precision": 0.788947361083786,
+          "recall": 0.828140259342389,
+          "f1-score": 0.7975472851184424,
+          "support": 16384.0
+        },
+        "weighted avg": {
+          "precision": 0.9267575361473943,
+          "recall": 0.885498046875,
+          "f1-score": 0.8986105680559813,
+          "support": 16384.0
+        }
+      },
+      "test_samples": 16384,
+      "train_samples": 13107,
+      "folds": [
+        {
+          "accuracy": 0.963984674329502,
+          "macro_precision": 0.9229771871169324,
+          "macro_recall": 0.9152831976925331,
+          "macro_f1": 0.9185453129133153,
+          "weighted_precision": 0.9642556353771949,
+          "weighted_recall": 0.963984674329502,
+          "weighted_f1": 0.9639940985096052,
+          "labels": [
+            "ACCESS_DENIED",
+            "APPLICATION_ERROR",
+            "AUTHENTICATION_FAILURE",
+            "AUTHENTICATION_SUCCESS",
+            "CONFIGURATION_ACCESS",
+            "NETWORK_RELATED",
+            "PRIVILEGE_RELATED",
+            "UNKNOWN_NEEDS_INVESTIGATION",
+            "WEB_RECONNAISSANCE"
+          ],
+          "confusion_matrix": [
+            [
+              85,
+              1,
+              0,
+              0,
+              1,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              96,
+              0,
+              0,
+              0,
+              2,
+              0,
+              14,
+              0
+            ],
+            [
+              0,
+              0,
+              325,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              31,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0,
+              0,
+              3,
+              2,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              7,
+              0,
+              0,
+              0,
+              723,
+              0,
+              33,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              17,
+              0,
+              0
+            ],
+            [
+              1,
+              13,
+              0,
+              0,
+              1,
+              14,
+              0,
+              1231,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5
+            ]
+          ],
+          "classification_report": {
+            "ACCESS_DENIED": {
+              "precision": 0.9550561797752809,
+              "recall": 0.9659090909090909,
+              "f1-score": 0.96045197740113,
+              "support": 88.0
+            },
+            "APPLICATION_ERROR": {
+              "precision": 0.8135593220338984,
+              "recall": 0.8495575221238938,
+              "f1-score": 0.8311688311688312,
+              "support": 113.0
+            },
+            "AUTHENTICATION_FAILURE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1-score": 1.0,
+              "support": 325.0
+            },
+            "AUTHENTICATION_SUCCESS": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1-score": 1.0,
+              "support": 31.0
+            },
+            "CONFIGURATION_ACCESS": {
+              "precision": 0.6,
+              "recall": 0.5,
+              "f1-score": 0.5454545454545454,
+              "support": 6.0
+            },
+            "NETWORK_RELATED": {
+              "precision": 0.9757085020242915,
+              "recall": 0.9450980392156862,
+              "f1-score": 0.9601593625498008,
+              "support": 765.0
+            },
+            "PRIVILEGE_RELATED": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1-score": 1.0,
+              "support": 17.0
+            },
+            "UNKNOWN_NEEDS_INVESTIGATION": {
+              "precision": 0.962470680218921,
+              "recall": 0.976984126984127,
+              "f1-score": 0.9696730996455297,
+              "support": 1260.0
+            },
+            "WEB_RECONNAISSANCE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1-score": 1.0,
+              "support": 5.0
+            },
+            "accuracy": 0.963984674329502,
+            "macro avg": {
+              "precision": 0.9229771871169324,
+              "recall": 0.9152831976925331,
+              "f1-score": 0.9185453129133153,
+              "support": 2610.0
+            },
+            "weighted avg": {
+              "precision": 0.9642556353771949,
+              "recall": 0.963984674329502,
+              "f1-score": 0.9639940985096052,
+              "support": 2610.0
+            }
+          },
+          "test_samples": 2610,
+          "train_samples": 13774,
+          "fold": 0
+        },
+        {
+          "accuracy": 0.9585679806918745,
+          "macro_precision": 0.8234629118729779,
+          "macro_recall": 0.8122457058996929,
+          "macro_f1": 0.8061000534084706,
+          "weighted_precision": 0.9599746707953193,
+          "weighted_recall": 0.9585679806918745,
+          "weighted_f1": 0.9591147537062987,
+          "labels": [
+            "ACCESS_DENIED",
+            "APPLICATION_ERROR",
+            "AUTHENTICATION_FAILURE",
+            "AUTHENTICATION_SUCCESS",
+            "CONFIGURATION_ACCESS",
+            "NETWORK_RELATED",
+            "PRIVILEGE_RELATED",
+            "SUSPICIOUS_REQUEST",
+            "UNKNOWN_NEEDS_INVESTIGATION",
+            "WEB_RECONNAISSANCE"
+          ],
+          "confusion_matrix": [
+            [
+              35,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              54,
+              0,
+              0,
+              1,
+              2,
+              0,
+              0,
+              20,
+              0
+            ],
+            [
+              0,
+              0,
+              267,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              23,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              4,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              11,
+              3,
+              0,
+              0,
+              1206,
+              0,
+              4,
+              22,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              25,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              11,
+              1,
+              0,
+              0,
+              25,
+              0,
+              0,
+              768,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              1
+            ]
+          ],
+          "classification_report": {
+            "ACCESS_DENIED": {
+              "precision": 0.9459459459459459,
+              "recall": 1.0,
+              "f1-score": 0.9722222222222222,
+              "support": 35.0
+            },
+            "APPLICATION_ERROR": {
+              "precision": 0.7105263157894737,
+              "recall": 0.7012987012987013,
+              "f1-score": 0.7058823529411765,
+              "support": 77.0
+            },
+            "AUTHENTICATION_FAILURE": {
+              "precision": 0.985239852398524,
+              "recall": 1.0,
+              "f1-score": 0.9925650557620818,
+              "support": 267.0
+            },
+            "AUTHENTICATION_SUCCESS": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1-score": 1.0,
+              "support": 23.0
+            },
+            "CONFIGURATION_ACCESS": {
+              "precision": 0.6666666666666666,
+              "recall": 1.0,
+              "f1-score": 0.8,
+              "support": 4.0
+            },
+            "NETWORK_RELATED": {
+              "precision": 0.9781021897810219,
+              "recall": 0.967121090617482,
+              "f1-score": 0.9725806451612903,
+              "support": 1247.0
+            },
+            "PRIVILEGE_RELATED": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1-score": 1.0,
+              "support": 25.0
+            },
+            "SUSPICIOUS_REQUEST": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 1.0
+            },
+            "UNKNOWN_NEEDS_INVESTIGATION": {
+              "precision": 0.9481481481481482,
+              "recall": 0.9540372670807453,
+              "f1-score": 0.9510835913312693,
+              "support": 805.0
+            },
+            "WEB_RECONNAISSANCE": {
+              "precision": 1.0,
+              "recall": 0.5,
+              "f1-score": 0.6666666666666666,
+              "support": 2.0
+            },
+            "accuracy": 0.9585679806918745,
+            "macro avg": {
+              "precision": 0.8234629118729779,
+              "recall": 0.8122457058996929,
+              "f1-score": 0.8061000534084706,
+              "support": 2486.0
+            },
+            "weighted avg": {
+              "precision": 0.9599746707953193,
+              "recall": 0.9585679806918745,
+              "f1-score": 0.9591147537062987,
+              "support": 2486.0
+            }
+          },
+          "test_samples": 2486,
+          "train_samples": 13898,
+          "fold": 1
+        },
+        {
+          "accuracy": 0.9287955587738354,
+          "macro_precision": 0.8251517078070683,
+          "macro_recall": 0.8940966654208385,
+          "macro_f1": 0.836510274295594,
+          "weighted_precision": 0.9457189329758053,
+          "weighted_recall": 0.9287955587738354,
+          "weighted_f1": 0.9357689613640888,
+          "labels": [
+            "ACCESS_DENIED",
+            "APPLICATION_ERROR",
+            "AUTHENTICATION_FAILURE",
+            "AUTHENTICATION_SUCCESS",
+            "CONFIGURATION_ACCESS",
+            "NETWORK_RELATED",
+            "PRIVILEGE_RELATED",
+            "SUSPICIOUS_REQUEST",
+            "UNKNOWN_NEEDS_INVESTIGATION"
+          ],
+          "confusion_matrix": [
+            [
+              25,
+              0,
+              0,
+              0,
+              0,
+              2,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              75,
+              0,
+              0,
+              0,
+              16,
+              0,
+              0,
+              47
+            ],
+            [
+              0,
+              0,
+              743,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              23,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              7,
+              0,
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              4,
+              0,
+              0,
+              0,
+              1743,
+              0,
+              2,
+              44
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              12,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              167,
+              0,
+              0,
+              1,
+              9,
+              0,
+              0,
+              1219
+            ]
+          ],
+          "classification_report": {
+            "ACCESS_DENIED": {
+              "precision": 1.0,
+              "recall": 0.9259259259259259,
+              "f1-score": 0.9615384615384616,
+              "support": 27.0
+            },
+            "APPLICATION_ERROR": {
+              "precision": 0.3048780487804878,
+              "recall": 0.5434782608695652,
+              "f1-score": 0.390625,
+              "support": 138.0
+            },
+            "AUTHENTICATION_FAILURE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1-score": 1.0,
+              "support": 743.0
+            },
+            "AUTHENTICATION_SUCCESS": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1-score": 1.0,
+              "support": 23.0
+            },
+            "CONFIGURATION_ACCESS": {
+              "precision": 0.875,
+              "recall": 0.875,
+              "f1-score": 0.875,
+              "support": 8.0
+            },
+            "NETWORK_RELATED": {
+              "precision": 0.9847457627118644,
+              "recall": 0.9721137757947574,
+              "f1-score": 0.9783889980353635,
+              "support": 1793.0
+            },
+            "PRIVILEGE_RELATED": {
+              "precision": 1.0,
+              "recall": 0.8571428571428571,
+              "f1-score": 0.9230769230769231,
+              "support": 14.0
+            },
+            "SUSPICIOUS_REQUEST": {
+              "precision": 0.3333333333333333,
+              "recall": 1.0,
+              "f1-score": 0.5,
+              "support": 1.0
+            },
+            "UNKNOWN_NEEDS_INVESTIGATION": {
+              "precision": 0.9284082254379284,
+              "recall": 0.8732091690544412,
+              "f1-score": 0.8999630860095976,
+              "support": 1396.0
+            },
+            "accuracy": 0.9287955587738354,
+            "macro avg": {
+              "precision": 0.8251517078070683,
+              "recall": 0.8940966654208385,
+              "f1-score": 0.836510274295594,
+              "support": 4143.0
+            },
+            "weighted avg": {
+              "precision": 0.9457189329758053,
+              "recall": 0.9287955587738354,
+              "f1-score": 0.9357689613640888,
+              "support": 4143.0
+            }
+          },
+          "test_samples": 4143,
+          "train_samples": 12241,
+          "fold": 2
+        },
+        {
+          "accuracy": 0.7195240407965031,
+          "macro_precision": 0.726915772229092,
+          "macro_recall": 0.7773024904406018,
+          "macro_f1": 0.7084554720696654,
+          "weighted_precision": 0.9098257676046352,
+          "weighted_recall": 0.7195240407965031,
+          "weighted_f1": 0.7580444281639956,
+          "labels": [
+            "ACCESS_DENIED",
+            "APPLICATION_ERROR",
+            "AUTHENTICATION_FAILURE",
+            "AUTHENTICATION_SUCCESS",
+            "CONFIGURATION_ACCESS",
+            "NETWORK_RELATED",
+            "PRIVILEGE_RELATED",
+            "SUSPICIOUS_REQUEST",
+            "UNKNOWN_NEEDS_INVESTIGATION",
+            "WEB_RECONNAISSANCE"
+          ],
+          "confusion_matrix": [
+            [
+              21,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              54,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              17,
+              0
+            ],
+            [
+              0,
+              0,
+              307,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              28,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              7,
+              0,
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              843,
+              0,
+              0,
+              0,
+              848,
+              0,
+              0,
+              264,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              18,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              1,
+              4,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              4,
+              0,
+              0,
+              1,
+              11,
+              0,
+              0,
+              1677,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              3
+            ]
+          ],
+          "classification_report": {
+            "ACCESS_DENIED": {
+              "precision": 1.0,
+              "recall": 0.9130434782608695,
+              "f1-score": 0.9545454545454546,
+              "support": 23.0
+            },
+            "APPLICATION_ERROR": {
+              "precision": 0.05993340732519423,
+              "recall": 0.7105263157894737,
+              "f1-score": 0.1105424769703173,
+              "support": 76.0
+            },
+            "AUTHENTICATION_FAILURE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1-score": 1.0,
+              "support": 307.0
+            },
+            "AUTHENTICATION_SUCCESS": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1-score": 1.0,
+              "support": 28.0
+            },
+            "CONFIGURATION_ACCESS": {
+              "precision": 0.7777777777777778,
+              "recall": 0.7777777777777778,
+              "f1-score": 0.7777777777777778,
+              "support": 9.0
+            },
+            "NETWORK_RELATED": {
+              "precision": 0.9758342922899885,
+              "recall": 0.4337595907928389,
+              "f1-score": 0.6005665722379604,
+              "support": 1955.0
+            },
+            "PRIVILEGE_RELATED": {
+              "precision": 1.0,
+              "recall": 0.9473684210526315,
+              "f1-score": 0.972972972972973,
+              "support": 19.0
+            },
+            "SUSPICIOUS_REQUEST": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 5.0
+            },
+            "UNKNOWN_NEEDS_INVESTIGATION": {
+              "precision": 0.8556122448979592,
+              "recall": 0.9905493207324276,
+              "f1-score": 0.9181494661921709,
+              "support": 1693.0
+            },
+            "WEB_RECONNAISSANCE": {
+              "precision": 0.6,
+              "recall": 1.0,
+              "f1-score": 0.75,
+              "support": 3.0
+            },
+            "accuracy": 0.7195240407965031,
+            "macro avg": {
+              "precision": 0.726915772229092,
+              "recall": 0.7773024904406018,
+              "f1-score": 0.7084554720696654,
+              "support": 4118.0
+            },
+            "weighted avg": {
+              "precision": 0.9098257676046352,
+              "recall": 0.7195240407965031,
+              "f1-score": 0.7580444281639956,
+              "support": 4118.0
+            }
+          },
+          "test_samples": 4118,
+          "train_samples": 12266,
+          "fold": 3
+        },
+        {
+          "accuracy": 0.9243475388173109,
+          "macro_precision": 0.8812889979654444,
+          "macro_recall": 0.9232833365208892,
+          "macro_f1": 0.8871411140274088,
+          "weighted_precision": 0.9265024226936601,
+          "weighted_recall": 0.9243475388173109,
+          "weighted_f1": 0.9215849289639342,
+          "labels": [
+            "ACCESS_DENIED",
+            "APPLICATION_ERROR",
+            "AUTHENTICATION_FAILURE",
+            "AUTHENTICATION_SUCCESS",
+            "CONFIGURATION_ACCESS",
+            "NETWORK_RELATED",
+            "PRIVILEGE_RELATED",
+            "SUSPICIOUS_REQUEST",
+            "UNKNOWN_NEEDS_INVESTIGATION",
+            "WEB_RECONNAISSANCE"
+          ],
+          "confusion_matrix": [
+            [
+              25,
+              0,
+              0,
+              0,
+              0,
+              3,
+              0,
+              0,
+              3,
+              0
+            ],
+            [
+              1,
+              87,
+              0,
+              0,
+              0,
+              16,
+              0,
+              0,
+              34,
+              0
+            ],
+            [
+              0,
+              0,
+              349,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              27,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              8,
+              3,
+              0,
+              0,
+              645,
+              0,
+              1,
+              143,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              28,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              5,
+              0,
+              0,
+              1,
+              10,
+              1,
+              0,
+              1633,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ]
+          ],
+          "classification_report": {
+            "ACCESS_DENIED": {
+              "precision": 0.9615384615384616,
+              "recall": 0.8064516129032258,
+              "f1-score": 0.8771929824561403,
+              "support": 31.0
+            },
+            "APPLICATION_ERROR": {
+              "precision": 0.87,
+              "recall": 0.6304347826086957,
+              "f1-score": 0.7310924369747899,
+              "support": 138.0
+            },
+            "AUTHENTICATION_FAILURE": {
+              "precision": 0.9914772727272727,
+              "recall": 1.0,
+              "f1-score": 0.9957203994293866,
+              "support": 349.0
+            },
+            "AUTHENTICATION_SUCCESS": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1-score": 1.0,
+              "support": 27.0
+            },
+            "CONFIGURATION_ACCESS": {
+              "precision": 0.6666666666666666,
+              "recall": 1.0,
+              "f1-score": 0.8,
+              "support": 2.0
+            },
+            "NETWORK_RELATED": {
+              "precision": 0.956973293768546,
+              "recall": 0.80625,
+              "f1-score": 0.8751696065128901,
+              "support": 800.0
+            },
+            "PRIVILEGE_RELATED": {
+              "precision": 0.9655172413793104,
+              "recall": 1.0,
+              "f1-score": 0.9824561403508771,
+              "support": 28.0
+            },
+            "SUSPICIOUS_REQUEST": {
+              "precision": 0.5,
+              "recall": 1.0,
+              "f1-score": 0.6666666666666666,
+              "support": 1.0
+            },
+            "UNKNOWN_NEEDS_INVESTIGATION": {
+              "precision": 0.9007170435741865,
+              "recall": 0.9896969696969697,
+              "f1-score": 0.9431129078833381,
+              "support": 1650.0
+            },
+            "WEB_RECONNAISSANCE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1-score": 1.0,
+              "support": 1.0
+            },
+            "accuracy": 0.9243475388173109,
+            "macro avg": {
+              "precision": 0.8812889979654444,
+              "recall": 0.9232833365208892,
+              "f1-score": 0.8871411140274088,
+              "support": 3027.0
+            },
+            "weighted avg": {
+              "precision": 0.9265024226936601,
+              "recall": 0.9243475388173109,
+              "f1-score": 0.9215849289639342,
+              "support": 3027.0
+            }
+          },
+          "test_samples": 3027,
+          "train_samples": 13357,
+          "fold": 4
+        }
+      ],
+      "fold_accuracy_mean": 0.8990439586818052,
+      "fold_accuracy_std": 0.09111886252400858,
+      "fold_macro_f1_mean": 0.8313504453428908,
+      "fold_macro_f1_std": 0.07277763973416464,
+      "fold_weighted_f1_mean": 0.9077014341415846,
+      "fold_weighted_f1_std": 0.07640674111799083,
+      "total_template_groups": 5505,
+      "cv_folds": 5
+    },
+    "primary_unseen_estimates": {
+      "accuracy": 0.8990439586818052,
+      "accuracy_std": 0.09111886252400858,
+      "macro_f1": 0.8313504453428908,
+      "macro_f1_std": 0.07277763973416464,
+      "weighted_f1": 0.9077014341415846,
+      "weighted_f1_std": 0.07640674111799083,
+      "note": "5-fold grouped-by-template cross-validation, averaged across folds. This is the more honest unseen-log estimate. Labels are weak/semi-supervised, not analyst-confirmed ground truth."
+    }
+  },
+  "category_anomaly_prior": {
+    "ACCESS_DENIED": 1.0,
+    "APPLICATION_ERROR": 1.0,
+    "AUTHENTICATION_FAILURE": 1.0,
+    "AUTHENTICATION_SUCCESS": 0.0,
+    "CONFIGURATION_ACCESS": 1.0,
+    "NETWORK_RELATED": 0.0019817073170731708,
+    "PRIVILEGE_RELATED": 1.0,
+    "SUSPICIOUS_REQUEST": 1.0,
+    "UNKNOWN_NEEDS_INVESTIGATION": 0.0,
+    "WEB_RECONNAISSANCE": 1.0
+  },
+  "dataset": {
+    "rows": 16384,
+    "sources": 19,
+    "source_counts": {
+      "loghub:HDFS": 2000,
+      "loghub:Spark": 1699,
+      "loghub:OpenStack": 1548,
+      "loghub:BGL": 1367,
+      "loghub:Mac": 1185,
+      "loghub:HealthApp": 1179,
+      "loghub:Proxifier": 1056,
+      "loghub_full:OpenSSH": 997,
+      "loghub:Apache": 886,
+      "loghub_full:Linux": 800,
+      "loghub:Hadoop": 734,
+      "loghub:OpenSSH": 729,
+      "loghub:Zookeeper": 693,
+      "loghub:HPC": 381,
+      "loghub:Thunderbird": 339,
+      "loghub_full:Apache": 316,
+      "loghub:Linux": 290,
+      "sample_data": 145,
+      "synthetic": 40
+    },
+    "label_method_counts": {
+      "default": 6772,
+      "source_default": 4157,
+      "weak_rule": 3038,
+      "weak_rule_full": 2113,
+      "sample_field": 76,
+      "hdfs_block_label+default": 61,
+      "explicit_loghub_label+default": 43,
+      "synthetic": 40,
+      "sample_weak_rule": 37,
+      "sample_default": 32,
+      "hdfs_block_label+weak_rule": 8,
+      "explicit_loghub_label+weak_rule": 7
+    },
+    "template_groups": 5505,
+    "note": "LogHub 2k public logs, AIT HDFS block labels, synthetic scenario logs, and deterministic augmentation. Most category labels are weak rules."
+  },
+  "model": {
+    "version": "hybrid-tfidf-logreg-isoforest-v2",
+    "features": "word 1-2 gram TF-IDF + char_wb 3-5 gram TF-IDF",
+    "classifier": "logistic regression (balanced, C=2.0)",
+    "anomaly": "IsolationForest on TF-IDF vectors, 200 trees, 8% contamination"
+  },
+  "anomaly_score_min": 0.2943289462551242,
+  "anomaly_score_max": 0.33496271955289614
 }

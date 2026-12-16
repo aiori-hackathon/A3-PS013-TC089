@@ -29,6 +29,25 @@ class Settings(BaseSettings):
         str((PROJECT_ROOT / "sample_data").resolve())
     )
 
+    # Small-team workspace access. Disabled by default so local/demo mode still works.
+    AUTH_ENABLED: bool = os.getenv("AUTH_ENABLED", "false").lower() == "true"
+    AUTH_USERS: str = os.getenv("AUTH_USERS", "")
+    AUTH_USER_EMAIL: str = os.getenv("AUTH_USER_EMAIL", "")
+    AUTH_USER_NAME: str = os.getenv("AUTH_USER_NAME", "Investigator")
+    AUTH_USER_ROLE: str = os.getenv("AUTH_USER_ROLE", "Investigator")
+    AUTH_PASSWORD: str = os.getenv("AUTH_PASSWORD", "")
+    AUTH_SESSION_HOURS: int = int(os.getenv("AUTH_SESSION_HOURS", "12"))
+
+    # Evidence signing and runtime tamper monitoring
+    EVIDENCE_SIGNING_KEY: str = os.getenv("EVIDENCE_SIGNING_KEY", "")
+    EVIDENCE_SIGNING_KEY_PATH: str = os.getenv(
+        "EVIDENCE_SIGNING_KEY_PATH",
+        str((BACKEND_DIR / ".secrets" / "evidence_signing.key").resolve())
+    )
+    SOURCE_ATTESTATION_KEY: str = os.getenv("SOURCE_ATTESTATION_KEY", "")
+    RTM_ENABLED: bool = os.getenv("RTM_ENABLED", "false").lower() == "true"
+    RTM_INTERVAL_SECONDS: int = int(os.getenv("RTM_INTERVAL_SECONDS", "300"))
+
     # Database
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL",
@@ -38,7 +57,10 @@ class Settings(BaseSettings):
     # Upload constraints
     MAX_FILE_SIZE_MB: int = int(os.getenv("MAX_FILE_SIZE_MB", "100"))
     MAX_FILE_SIZE_BYTES: int = MAX_FILE_SIZE_MB * 1024 * 1024
-    ALLOWED_EXTENSIONS: set = {".csv", ".json", ".log", ".txt"}
+    # ".xml" covers Windows Event Log XML exports and other XML log formats.
+    # Binary ".evtx" is intentionally excluded: it requires conversion to XML
+    # (wevtutil epl) before it can be parsed as text.
+    ALLOWED_EXTENSIONS: set = {".csv", ".json", ".jsonl", ".log", ".txt", ".xml"}
 
     # Live multi-source ingestion
     LIVE_SOURCE_ROOT: str = os.getenv(
@@ -65,14 +87,20 @@ class Settings(BaseSettings):
         "ML_HYBRID_MODEL_PATH",
         str((BACKEND_DIR / "app" / "ml" / "artifacts" / "hybrid_model.joblib.gz").resolve())
     )
+    ML_SEQUENCE_MODEL_PATH: str = os.getenv(
+        "ML_SEQUENCE_MODEL_PATH",
+        str((BACKEND_DIR / "app" / "ml" / "artifacts" / "sequence_model.joblib.gz").resolve())
+    )
+    ML_CHAIN_LINK_SECONDS: int = int(os.getenv("ML_CHAIN_LINK_SECONDS", "3600"))
+    ML_CHAIN_MAX_EVENTS: int = int(os.getenv("ML_CHAIN_MAX_EVENTS", "80"))
+    ML_CHAIN_MIN_SCORE: float = float(os.getenv("ML_CHAIN_MIN_SCORE", "0.35"))
     ML_MAX_ALERTS: int = int(os.getenv("ML_MAX_ALERTS", "50"))
 
-    # Grounded assistant with optional local Ollama provider
-    OLLAMA_ENABLED: bool = os.getenv("OLLAMA_ENABLED", "false").lower() == "true"
-    OLLAMA_HOST: str = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
-    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "llama3.2")
-    OLLAMA_TIMEOUT_SECONDS: float = float(os.getenv("OLLAMA_TIMEOUT_SECONDS", "12"))
-    ASSISTANT_MAX_CONTEXT_CHARS: int = int(os.getenv("ASSISTANT_MAX_CONTEXT_CHARS", "6000"))
+    # AIORI Internet Measurement Network bridge
+    AIORI_MEASUREMENTS_URL: str = os.getenv("AIORI_MEASUREMENTS_URL", "")
+    AIORI_API_TOKEN: str = os.getenv("AIORI_API_TOKEN", "")
+    AIORI_TIMEOUT_SECONDS: float = float(os.getenv("AIORI_TIMEOUT_SECONDS", "12"))
+    AIORI_MAX_MEASUREMENTS: int = int(os.getenv("AIORI_MAX_MEASUREMENTS", "5000"))
 
     # CORS
     CORS_ORIGINS: list = [
@@ -80,7 +108,18 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+        "http://localhost:5175",
+        "http://127.0.0.1:5175",
     ]
+    CORS_ORIGIN_REGEX: str = os.getenv(
+        "CORS_ORIGIN_REGEX",
+        r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    )
+    SECURITY_HEADERS_ENABLED: bool = (
+        os.getenv("SECURITY_HEADERS_ENABLED", "true").lower() == "true"
+    )
 
     class Config:
         env_file = ".env"

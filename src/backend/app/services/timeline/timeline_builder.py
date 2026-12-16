@@ -6,7 +6,7 @@ from typing import Optional, Dict, Any, List, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_, desc, asc
 
-from app.models.models import Event
+from app.models.models import Event, EventTag
 
 
 class TimelineBuilder:
@@ -24,6 +24,7 @@ class TimelineBuilder:
         category: Optional[str] = None,
         severity: Optional[str] = None,
         source_system: Optional[str] = None,
+        tag: Optional[str] = None,
         start_date: Optional[datetime] = None,
         end_date: Optional[datetime] = None,
         sort_asc: bool = True,
@@ -64,6 +65,10 @@ class TimelineBuilder:
 
         if source_system:
             filters.append(Event.source_system == source_system.strip())
+
+        if tag:
+            tag_value = " ".join(tag.strip().lower().split())
+            filters.append(Event.tags.any(EventTag.tag == tag_value))
 
         if start_date:
             filters.append(Event.normalized_timestamp >= start_date)

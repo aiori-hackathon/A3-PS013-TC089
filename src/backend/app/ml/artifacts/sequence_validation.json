@@ -1,0 +1,51 @@
+{
+  "bgl": {
+    "auroc": 0.8106,
+    "average_precision": 0.1477,
+    "f1": 0.2449,
+    "precision": 0.1395,
+    "raw_hi": 0.5835941047779524,
+    "raw_lo": 0.36858852959235483,
+    "recall": 1.0,
+    "rows": 3948,
+    "source": "bgl",
+    "split": "chronological_event_60_20_20",
+    "test_positives": 48,
+    "test_rows": 780,
+    "threshold": 0.57664,
+    "threshold_selection": "max_validation_f1",
+    "train_rows": 2388,
+    "validation_f1": 0.2912,
+    "validation_positives": 44,
+    "validation_precision": 0.1751,
+    "validation_recall": 0.8636,
+    "validation_rows": 780
+  },
+  "evaluation": {
+    "ground_truth": true,
+    "note": "HDFS and BGL are public LogHub event labels with chronological event-level 60/20/20 splits. The decision threshold is selected only on the validation split. AUROC is promising, but AP/F1 are low because positives are rare. These are sequence-validation checks, not product false-positive rates.",
+    "type": "public_chronological_event_holdout"
+  },
+  "hdfs": {
+    "auroc": 0.9103,
+    "average_precision": 0.2084,
+    "f1": 0.3226,
+    "precision": 0.2273,
+    "raw_hi": 0.5932962319041041,
+    "raw_lo": 0.4120159040782461,
+    "recall": 0.5556,
+    "rows": 3948,
+    "source": "hdfs",
+    "split": "chronological_event_60_20_20",
+    "test_positives": 36,
+    "test_rows": 780,
+    "threshold": 0.570982,
+    "threshold_selection": "max_validation_f1",
+    "train_rows": 2388,
+    "validation_f1": 0.2927,
+    "validation_positives": 16,
+    "validation_precision": 0.1818,
+    "validation_recall": 0.75,
+    "validation_rows": 780
+  }
+}

@@ -37,6 +37,7 @@ from app.services.ingestion.ingestor import (
     process_evidence_in_background,
 )
 from app.services.hashing.hasher import calculate_sha256
+from app.services.security.signing import manifest_response, verify_payload
 
 router = APIRouter(tags=["Evidence"])
 
@@ -50,6 +51,8 @@ async def upload_evidence(
     timezone_hint: Optional[str] = Form(None),
     reference_year: Optional[int] = Form(None),
     clock_skew_seconds: Optional[int] = Form(0),
+    source_signature: Optional[str] = Form(None),
+    collector_id: Optional[str] = Form(None),
     files: List[UploadFile] = File(...),
     db: Session = Depends(get_db)
 ):
@@ -67,8 +70,6 @@ async def upload_evidence(
 
     ingestor = IngestionService(db)
     summaries: List[EvidenceUploadSummary] = []
-    investigation_storage = Path(settings.EVIDENCE_STORAGE_PATH) / investigation_id
-    investigation_storage.mkdir(parents=True, exist_ok=True)
 
     for upload_file in files:
         original_filename = upload_file.filename or "unknown_evidence.log"
@@ -80,6 +81,12 @@ async def upload_evidence(
                 detail=f"File extension '{file_ext}' not permitted. Allowed: {settings.ALLOWED_EXTENSIONS}",
             )
 
+    investigation_storage = Path(settings.EVIDENCE_STORAGE_PATH) / investigation_id
+    investigation_storage.mkdir(parents=True, exist_ok=True)
+
+    for upload_file in files:
+        original_filename = upload_file.filename or "unknown_evidence.log"
+        file_ext = Path(original_filename).suffix.lower()
         stored_filename = f"{uuid.uuid4()}{file_ext or '.log'}"
         stored_path = investigation_storage / stored_filename
         sha256 = hashlib.sha256()
@@ -131,6 +138,8 @@ async def upload_evidence(
                 reference_year=reference_year,
                 clock_skew_seconds=clock_skew_seconds,
                 actor="INVESTIGATOR",
+                source_signature=source_signature,
+                collector_id=collector_id,
             )
         except Exception as exc:
             stored_path.unlink(missing_ok=True)
@@ -321,9 +330,29 @@ def verify_evidence_integrity(evidence_id: str, db: Session = Depends(get_db)):
         )
 
     recalculated_hash = calculate_sha256(str(file_path))
-    is_match = (recalculated_hash.lower() == evidence.sha256_hash.lower())
+    hash_match = (recalculated_hash.lower() == evidence.sha256_hash.lower())
+    manifest = {}
+    if evidence.manifest_json:
+        try:
+            manifest = json.loads(evidence.manifest_json)
+        except (TypeError, ValueError):
+            manifest = {}
+    if not evidence.manifest_signature:
+        manifest_status = "UNSIGNED"
+        manifest_valid = True
+    else:
+        manifest_valid = bool(manifest) and verify_payload(manifest, evidence.manifest_signature)
+        manifest_status = "VALID" if manifest_valid else "INVALID"
+    is_match = hash_match and manifest_valid
     result_str = "MATCH" if is_match else "MISMATCH"
-    notes = "Cryptographic integrity intact; bit-for-bit match verified." if is_match else "CRITICAL: Hash mismatch detected! Evidence integrity violated."
+    if is_match and manifest_status == "UNSIGNED":
+        notes = "Bit-for-bit hash match verified; no signed manifest exists for this legacy artifact."
+    elif is_match:
+        notes = "Bit-for-bit hash and server manifest signature verified."
+    elif not hash_match:
+        notes = "CRITICAL: Hash mismatch detected! Evidence integrity violated."
+    else:
+        notes = "CRITICAL: Manifest signature invalid. Custody metadata may have been altered."
 
     verification = IntegrityVerification(
         id=generate_uuid(),
@@ -347,6 +376,8 @@ def verify_evidence_integrity(evidence_id: str, db: Session = Depends(get_db)):
             "result": result_str,
             "original_hash": evidence.sha256_hash,
             "recalculated_hash": recalculated_hash,
+            "manifest_status": manifest_status,
+            "source_trust": evidence.source_trust,
         }),
     )
     db.add(audit)
@@ -362,7 +393,33 @@ def verify_evidence_integrity(evidence_id: str, db: Session = Depends(get_db)):
         recalculated_hash=recalculated_hash,
         result=result_str,
         notes=notes,
+        manifest_signature_status=manifest_status,
+        source_trust=evidence.source_trust,
     )
+
+
+@router.get("/evidence/{evidence_id}/manifest")
+def get_evidence_manifest(evidence_id: str, db: Session = Depends(get_db)):
+    """Return the signed evidence manifest for independent offline verification."""
+    evidence = db.query(EvidenceFile).filter(EvidenceFile.id == evidence_id).first()
+    if not evidence:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Evidence file '{evidence_id}' was not found.",
+        )
+    if not evidence.manifest_json or not evidence.manifest_signature:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No signed manifest exists for this evidence file.",
+        )
+    try:
+        manifest = json.loads(evidence.manifest_json)
+    except (TypeError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Stored manifest is not valid JSON.",
+        )
+    return manifest_response(manifest, evidence.manifest_signature, evidence.source_trust)
 
 
 DEMO_TAMPER_MARKER = b"\n[TAMPERED: VIGILANCE DEMO MODE]\n"
