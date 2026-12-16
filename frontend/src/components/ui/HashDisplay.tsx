@@ -19,7 +19,7 @@ export const HashDisplay: React.FC<HashDisplayProps> = ({
   const [copied, setCopied] = useState(false);
 
   if (!hash) {
-    return <span className="text-slate-500 font-mono text-xs">—</span>;
+    return <span className="text-vig-text-muted font-mono text-xs">—</span>;
   }
 
   const handleCopy = async (e: React.MouseEvent) => {
@@ -41,15 +41,15 @@ export const HashDisplay: React.FC<HashDisplayProps> = ({
     : hash;
 
   return (
-    <div className={`inline-flex items-center gap-1.5 font-mono text-xs bg-[#0d1117] px-2 py-1 rounded border border-[#1e293b] select-all ${className}`}>
-      <span className="text-cyan-400 break-all">{displayText}</span>
+    <div className={`inline-flex items-center gap-1.5 font-mono text-xs bg-vig-bg px-2 py-1 rounded-[2px] border border-vig-border select-all ${className}`}>
+      <span className="text-vig-success break-all">{displayText}</span>
       <button
         onClick={handleCopy}
         title="Copy full SHA-256 hash"
-        className="p-1 rounded text-slate-400 hover:text-cyan-300 hover:bg-[#1a2235] transition-colors cursor-pointer shrink-0"
+        className="p-1 rounded-[2px] text-vig-text-muted hover:text-vig-text-primary hover:bg-vig-surface-alt transition-colors cursor-pointer shrink-0"
       >
         {copied ? (
-          <Check className="w-3.5 h-3.5 text-emerald-400" />
+          <Check className="w-3.5 h-3.5 text-vig-success" />
         ) : (
           <Copy className="w-3.5 h-3.5" />
         )}

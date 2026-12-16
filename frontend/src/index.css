@@ -1,47 +1,655 @@
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource-variable/newsreader";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 @import "tailwindcss";
 
 @theme {
-  --color-vig-bg: #0a0e1a;
-  --color-vig-surface: #111827;
-  --color-vig-surface-alt: #1a2235;
-  --color-vig-border: #1e293b;
-  --color-vig-accent: #0ea5e9;
-  --color-vig-accent-dark: #0284c7;
-  --color-vig-text-primary: #e2e8f0;
-  --color-vig-text-secondary: #94a3b8;
-  --color-vig-text-muted: #4b5563;
-  --color-vig-success: #10b981;
-  --color-vig-warning: #f59e0b;
-  --color-vig-danger: #ef4444;
-  --color-vig-info: #3b82f6;
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", "Newsreader", ui-serif, Georgia, serif;
+  --font-display: "Newsreader Variable", "Newsreader", ui-serif, Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Obsidian + signal-lime palette. Quiet surfaces, loud evidence. */
+  --color-vig-bg: #08090b;
+  --color-vig-surface: #0d0f13;
+  --color-vig-surface-alt: #13161c;
+  --color-vig-raised: #191d25;
+  --color-vig-border: #232833;
+  --color-vig-border-strong: #343c4b;
+  --color-vig-accent: #c8fa6b;
+  --color-vig-accent-dark: #9cc94a;
+  --color-vig-text-primary: #f4f6f9;
+  --color-vig-text-secondary: #a2aab8;
+  --color-vig-text-muted: #8a94a8;
+  --color-vig-success: #5be3a6;
+  --color-vig-warning: #ffc46b;
+  --color-vig-danger: #ff6b81;
+  --color-vig-info: #6bc8ff;
+
+  /* Re-map the historical Tailwind palette so older screens inherit the system. */
+  --color-slate-50: #f5f7fa;
+  --color-slate-100: #e5e9ef;
+  --color-slate-200: #cdd3dd;
+  --color-slate-300: #aeb6c3;
+  --color-slate-400: #8b95a5;
+  --color-slate-500: #6c7585;
+  --color-slate-600: #555e6d;
+  --color-slate-700: #414956;
+  --color-slate-800: #2d333d;
+  --color-slate-900: #1c2129;
+  --color-slate-950: #0d0f13;
+
+  --color-sky-300: #c2e6ff;
+  --color-sky-400: #9ad8ff;
+  --color-sky-500: #6bc8ff;
+  --color-sky-600: #45a9e0;
+  --color-sky-700: #2f83b3;
+  --color-sky-800: #276685;
+  --color-sky-900: #214f66;
+  --color-sky-950: #142f3d;
+
+  --color-cyan-300: #c2f4ff;
+  --color-cyan-400: #95ebff;
+  --color-cyan-500: #5ee7ff;
+  --color-cyan-600: #37bed6;
+  --color-cyan-700: #2b94a7;
+  --color-cyan-800: #276f7e;
+  --color-cyan-900: #225763;
+  --color-cyan-950: #12333a;
+
+  --color-emerald-300: #b9f7dc;
+  --color-emerald-400: #8bf0c6;
+  --color-emerald-500: #5be3a6;
+  --color-emerald-600: #39bd84;
+  --color-emerald-700: #2d9469;
+  --color-emerald-800: #286f51;
+  --color-emerald-900: #245a44;
+  --color-emerald-950: #113025;
+
+  --color-red-300: #ffc2cc;
+  --color-red-400: #ff9cab;
+  --color-red-500: #ff6b81;
+  --color-red-600: #e44d64;
+  --color-red-700: #b93b4f;
+  --color-red-800: #8f3242;
+  --color-red-900: #672a35;
+  --color-red-950: #37171d;
+
+  --color-orange-300: #ffe0b0;
+  --color-orange-400: #ffd08a;
+  --color-orange-500: #ffc46b;
+  --color-orange-600: #dda14d;
+  --color-orange-700: #ac7b3c;
+  --color-orange-800: #805e34;
+  --color-orange-900: #5a452c;
+  --color-orange-950: #30261b;
+
+  --color-yellow-300: #fff0b3;
+  --color-yellow-400: #ffe58a;
+  --color-yellow-500: #ffd95e;
+  --color-yellow-600: #d9b445;
+  --color-yellow-700: #a88a38;
+  --color-yellow-800: #7d6830;
+  --color-yellow-900: #584c28;
+  --color-yellow-950: #2e2918;
+
+  --color-blue-300: #c9d8ff;
+  --color-blue-400: #a5bdff;
+  --color-blue-500: #7d9bff;
+  --color-blue-600: #5b7be0;
+  --color-blue-700: #4962b3;
+  --color-blue-800: #3c508c;
+  --color-blue-900: #334268;
+  --color-blue-950: #1c2438;
 }
 
 :root {
   color-scheme: dark;
+  --vig-focus: 0 0 0 2px var(--color-vig-bg), 0 0 0 4px var(--color-vig-accent);
+}
+
+html {
+  background: var(--color-vig-bg);
 }
 
 body {
   margin: 0;
   padding: 0;
-  background-color: #0a0e1a;
-  color: #e2e8f0;
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   min-height: 100vh;
   overflow-x: hidden;
+  background-color: var(--color-vig-bg);
+  background-image:
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(200, 250, 107, 0.075), transparent 65%),
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: auto, 72px 72px, 72px 72px;
+  background-attachment: fixed;
+  color: var(--color-vig-text-primary);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv05";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* Custom scrollbars for cybersecurity dark aesthetic */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+::selection {
+  background: rgba(200, 250, 107, 0.28);
+  color: #fbfff0;
+}
+
+*:focus-visible {
+  outline: none;
+  box-shadow: var(--vig-focus);
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #0a0e1a;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 4px;
+  background: #2a303b;
+  border: 3px solid var(--color-vig-bg);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #414a58;
+}
+
+/* ---------------------------------------------------------------- Motion -- */
+@keyframes vig-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vig-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vig-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vig-scale-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes vig-pulse-dot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(69, 214, 164, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(69, 214, 164, 0);
+  }
+}
+
+@keyframes vig-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes vig-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes vig-scan {
+  0% {
+    transform: translateY(-120%);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.7;
+  }
+  88% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(900%);
+    opacity: 0;
+  }
+}
+
+.animate-page {
+  animation: vig-page-in 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+}
+
+.animate-rise {
+  animation: vig-rise 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+}
+
+.animate-fade {
+  animation: vig-fade 0.4s ease both;
+}
+
+.animate-scale-in {
+  animation: vig-scale-in 0.28s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.stagger > * {
+  animation: vig-rise 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+}
+.stagger > *:nth-child(1) {
+  animation-delay: 0.04s;
+}
+.stagger > *:nth-child(2) {
+  animation-delay: 0.09s;
+}
+.stagger > *:nth-child(3) {
+  animation-delay: 0.14s;
+}
+.stagger > *:nth-child(4) {
+  animation-delay: 0.19s;
+}
+.stagger > *:nth-child(5) {
+  animation-delay: 0.24s;
+}
+.stagger > *:nth-child(6) {
+  animation-delay: 0.29s;
+}
+.stagger > *:nth-child(7) {
+  animation-delay: 0.34s;
+}
+.stagger > *:nth-child(8) {
+  animation-delay: 0.39s;
+}
+
+.vig-card {
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+.vig-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(200, 250, 107, 0.28);
+  box-shadow:
+    0 24px 60px -42px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(200, 250, 107, 0.06);
+}
+
+.vig-btn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.15s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.vig-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.995);
+}
+.vig-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 22%, rgba(255, 255, 255, 0.32) 50%, transparent 78%);
+  transform: translateX(-130%);
+  transition: transform 0.6s ease;
+}
+.vig-btn-primary:hover::after {
+  transform: translateX(130%);
+}
+
+.nav-item {
+  position: relative;
+}
+.nav-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--color-vig-accent);
+  opacity: 0;
+  transform: scaleY(0.4);
+  transform-origin: center;
+  transition:
+    transform 0.22s ease,
+    opacity 0.22s ease;
+}
+.nav-item:hover::before {
+  opacity: 0.4;
+  transform: scaleY(0.55);
+}
+.nav-item-active::before {
+  opacity: 1;
+  transform: scaleY(1);
+  box-shadow: 0 0 14px rgba(200, 250, 107, 0.55);
+}
+
+.pulse-dot {
+  animation: vig-pulse-dot 2.6s ease-in-out infinite;
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-vig-surface-alt) 25%,
+    var(--color-vig-raised) 50%,
+    var(--color-vig-surface-alt) 75%
+  );
+  background-size: 200% 100%;
+  animation: vig-shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------------------------------------- Legacy bridge --- */
+/* Compatibility bridge for screens that still use hard-coded hex utilities.
+   New work should use the semantic vig-* tokens above. */
+.bg-\[\#0a0e1a\] {
+  background-color: var(--color-vig-bg) !important;
+}
+.bg-\[\#0d1117\] {
+  background-color: var(--color-vig-surface) !important;
+}
+.bg-\[\#111827\] {
+  background-color: var(--color-vig-surface) !important;
+}
+.bg-\[\#1a2235\] {
+  background-color: var(--color-vig-surface-alt) !important;
+}
+.bg-\[\#243049\] {
+  background-color: var(--color-vig-raised) !important;
+}
+.bg-\[\#161f30\] {
+  background-color: var(--color-vig-surface-alt) !important;
+}
+.bg-\[\#1e293b\] {
+  background-color: var(--color-vig-surface-alt) !important;
+}
+.bg-\[\#0f1815\] {
+  background-color: var(--color-vig-surface) !important;
+}
+.bg-\[\#0d1527\] {
+  background-color: var(--color-vig-surface) !important;
+}
+.bg-\[\#0d1412\] {
+  background-color: var(--color-vig-bg) !important;
+}
+.bg-\[\#e0b56e\] {
+  background-color: var(--color-vig-accent) !important;
+}
+.border-\[\#e0b56e\] {
+  border-color: var(--color-vig-accent) !important;
+}
+.border-\[\#1e293b\] {
+  border-color: var(--color-vig-border) !important;
+}
+.border-\[\#1a2235\] {
+  border-color: var(--color-vig-surface-alt) !important;
+}
+.border-\[\#243049\] {
+  border-color: var(--color-vig-border-strong) !important;
+}
+.divide-\[\#1e293b\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--color-vig-border) !important;
+}
+.hover\:bg-\[\#1a2235\]:hover {
+  background-color: var(--color-vig-surface-alt) !important;
+}
+.hover\:bg-\[\#243049\]:hover {
+  background-color: var(--color-vig-raised) !important;
+}
+.hover\:bg-\[\#161f30\]:hover {
+  background-color: var(--color-vig-surface-alt) !important;
+}
+.hover\:border-\[\#243049\]:hover {
+  border-color: var(--color-vig-border-strong) !important;
+}
+.text-\[\#17130c\] {
+  color: #0b0d08 !important;
+}
+
+/* --------------------------------------------------------------- Details - */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-vig-text-muted);
+}
+
+.evidence-rule {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--color-vig-border) 0,
+    var(--color-vig-border) 1px,
+    transparent 1px,
+    transparent 8px
+  );
+}
+
+.font-display {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+
+/* ------------------------------------------------------------- New shell -- */
+.mono-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-vig-text-muted);
+}
+
+.panel-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.signal-dot {
+  display: inline-block;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--color-vig-success);
+  box-shadow: 0 0 0 4px rgba(91, 227, 166, 0.1);
+}
+
+.hairline {
+  border-color: var(--color-vig-border);
+}
+
+.display-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.field-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-vig-text-muted);
+}
+
+/* Readability: enforce >=12px for meaningful text (overrides small Tailwind text-* classes). */
+.text-\[9px\] {
+  font-size: 0.75rem !important;
+  line-height: 1.4 !important;
+}
+.text-\[10px\] {
+  font-size: 0.75rem !important;
+  line-height: 1.4 !important;
+}
+.text-\[11px\] {
+  font-size: 0.75rem !important;
+  line-height: 1.5 !important;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.scroll-shadow {
+  scrollbar-gutter: stable;
+}
+
+@keyframes vig-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-drawer {
+  animation: vig-drawer-in 0.26s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.step-rail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.step-rail-item {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.step-rail-item > div {
+  min-width: 0;
+}
+
+.step-rail-connector {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .step-rail {
+    display: flex;
+    padding: 0 0.5rem;
+  }
+
+  .step-rail-connector {
+    display: block;
+  }
+}
+
+.step-rail-item strong {
+  display: block;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+}
+
+.step-rail-item.is-active strong {
+  color: var(--color-vig-text-primary);
+}
+
+.step-rail-item strong,
+.step-rail-item.is-active strong {
+  transition: color 0.2s;
+}
+
+.step-rail-item small {
+  display: block;
+  overflow: hidden;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  color: var(--color-vig-text-muted);
+  white-space: nowrap;
+}
+
+.step-rail-item.is-active small {
+  color: var(--color-vig-text-secondary);
+}
+
+.step-rail-connector {
+  flex: 1;
+  height: 1px;
+  background: var(--color-vig-border);
+  margin: 0 0.25rem;
+  opacity: 0.5;
+}
+
+.step-rail-item.is-active + .step-rail-connector {
+  background: var(--color-vig-accent);
+  opacity: 0.9;
 }

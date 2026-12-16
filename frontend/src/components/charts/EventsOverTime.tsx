@@ -27,8 +27,8 @@ export const EventsOverTime: React.FC<EventsOverTimeProps> = ({
 
   if (chartData.length === 0) {
     return (
-      <div className="flex h-56 items-center justify-center text-xs font-mono text-slate-500">
-        NO TEMPORAL EVENT TELEMETRY AVAILABLE
+      <div className="flex h-56 items-center justify-center text-xs text-vig-text-muted">
+        No event history yet
       </div>
     );
   }
@@ -36,45 +36,49 @@ export const EventsOverTime: React.FC<EventsOverTimeProps> = ({
   return (
     <div className="w-full" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+        <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 8, bottom: 0 }}>
           <defs>
             <linearGradient id="eventGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.4} />
-              <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0.0} />
+              <stop offset="5%" stopColor="#c8fa6b" stopOpacity={0.4} />
+              <stop offset="95%" stopColor="#c8fa6b" stopOpacity={0.0} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+          <CartesianGrid strokeDasharray="2 6" stroke="#232833" vertical={false} />
           <XAxis
             dataKey="date"
-            stroke="#64748b"
-            tick={{ fontSize: 11, fill: '#94a3b8' }}
-            tickLine={{ stroke: '#1e293b' }}
+            stroke="#6c7585"
+            tick={{ fontSize: 12, fill: '#a2aab8' }}
+            tickLine={{ stroke: '#232833' }}
           />
           <YAxis
-            stroke="#64748b"
-            tick={{ fontSize: 11, fill: '#94a3b8' }}
-            tickLine={{ stroke: '#1e293b' }}
+            stroke="#6c7585"
+            width={44}
+            tickMargin={6}
+            tick={{ fontSize: 12, fill: '#a2aab8' }}
+            tickLine={{ stroke: '#232833' }}
             allowDecimals={false}
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: '#111827',
-              borderColor: '#1e293b',
-              borderRadius: '0.375rem',
-              color: '#f8fafc',
+              backgroundColor: '#0d0f13',
+              borderColor: '#232833',
+              borderRadius: '10px',
+              color: '#f4f6f9',
               fontSize: '12px',
-              fontFamily: 'monospace',
+              fontFamily: 'IBM Plex Mono, monospace',
             }}
-            labelStyle={{ color: '#94a3b8', fontWeight: 600 }}
+            labelStyle={{ color: '#a2aab8', fontWeight: 500 }}
           />
           <Area
             type="monotone"
             dataKey="count"
             name="Events"
-            stroke="#0ea5e9"
+            stroke="#c8fa6b"
             strokeWidth={2}
             fillOpacity={1}
             fill="url(#eventGradient)"
+            animationDuration={900}
+            animationEasing="ease-out"
           />
         </AreaChart>
       </ResponsiveContainer>

@@ -1,14 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
+  CheckCircle,
   Database,
+  Download,
+  HardDrive,
+  Layers,
+  Plus,
+  RefreshCw,
   Search,
   ShieldCheck,
-  Download,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  HardDrive,
-  Calendar,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { evidenceApi, investigationsApi } from '../services/api';
@@ -19,23 +21,23 @@ import { Badge } from '../components/ui/Badge';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
 import { Modal } from '../components/ui/Modal';
-import { LoadingSpinner } from '../components/ui/LoadingSpinner';
+import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
+import { PageHeader } from '../components/ui/PageHeader';
+import { Stat } from '../components/ui/Stat';
+import { Notice } from '../components/ui/Notice';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table';
 import { HashDisplay } from '../components/ui/HashDisplay';
 import { formatBytes, formatDate } from '../utils/formatters';
 
 export const EvidenceManagement: React.FC = () => {
+  const navigate = useNavigate();
   const [evidenceList, setEvidenceList] = useState<EvidenceFile[]>([]);
   const [investigations, setInvestigations] = useState<Investigation[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Filters
   const [selectedInvestigationId, setSelectedInvestigationId] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
-
-  // Verification state
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [verificationResult, setVerificationResult] = useState<IntegrityVerification | null>(null);
   const [verificationFile, setVerificationFile] = useState<EvidenceFile | null>(null);
@@ -48,28 +50,22 @@ export const EvidenceManagement: React.FC = () => {
         investigationsApi.list(),
       ]);
 
-      if (evRes.status === 'fulfilled') {
-        setEvidenceList(Array.isArray(evRes.value.data) ? evRes.value.data : []);
-      } else {
-        // If listAll fails or isn't populated, try fetching evidence for all investigations
-        if (invRes.status === 'fulfilled' && Array.isArray(invRes.value.data)) {
-          const invList = invRes.value.data;
-          setInvestigations(invList);
-          const allEvPromises = invList.map((i) => investigationsApi.getEvidence(i.id));
-          const allEvResults = await Promise.allSettled(allEvPromises);
-          const combined: EvidenceFile[] = [];
-          allEvResults.forEach((r) => {
-            if (r.status === 'fulfilled' && Array.isArray(r.value.data)) {
-              combined.push(...r.value.data);
-            }
-          });
-          setEvidenceList(combined);
-          return;
-        }
-      }
-
       if (invRes.status === 'fulfilled') {
         setInvestigations(Array.isArray(invRes.value.data) ? invRes.value.data : []);
+      }
+
+      if (evRes.status === 'fulfilled' && Array.isArray(evRes.value.data) && evRes.value.data.length > 0) {
+        setEvidenceList(evRes.value.data);
+      } else if (invRes.status === 'fulfilled' && Array.isArray(invRes.value.data)) {
+        const allEvResults = await Promise.allSettled(
+          invRes.value.data.map((investigation) => investigationsApi.getEvidence(investigation.id))
+        );
+        const combined = allEvResults.flatMap((result) =>
+          result.status === 'fulfilled' && Array.isArray(result.value.data) ? result.value.data : []
+        );
+        setEvidenceList(combined);
+      } else {
+        setEvidenceList([]);
       }
     } catch {
       toast.error('Failed to load evidence repository');
@@ -82,16 +78,16 @@ export const EvidenceManagement: React.FC = () => {
     fetchData();
   }, [fetchData]);
 
-  const handleVerify = async (ev: EvidenceFile) => {
+  const handleVerify = async (evidence: EvidenceFile) => {
     try {
-      setVerifyingId(ev.id);
-      setVerificationFile(ev);
-      const res = await evidenceApi.verify(ev.id);
-      setVerificationResult(res.data);
-      if (res.data?.result === 'MATCH') {
-        toast.success('SHA-256 baseline MATCH confirmed!');
-      } else if (res.data?.result === 'MISMATCH') {
-        toast.error('CRITICAL: Evidence hash MISMATCH detected!');
+      setVerifyingId(evidence.id);
+      setVerificationFile(evidence);
+      const response = await evidenceApi.verify(evidence.id);
+      setVerificationResult(response.data);
+      if (response.data?.result === 'MATCH') {
+        toast.success('SHA-256 baseline MATCH confirmed');
+      } else if (response.data?.result === 'MISMATCH') {
+        toast.error('Critical: evidence hash MISMATCH detected');
       }
     } catch {
       toast.error('Verification query failed');
@@ -100,245 +96,194 @@ export const EvidenceManagement: React.FC = () => {
     }
   };
 
-  const filteredEvidence = evidenceList.filter((ev) => {
-    const matchesInv =
-      selectedInvestigationId === 'ALL' || ev.investigation_id === selectedInvestigationId;
+  const filteredEvidence = evidenceList.filter((evidence) => {
+    const query = searchTerm.toLowerCase();
+    const matchesInvestigation =
+      selectedInvestigationId === 'ALL' || evidence.investigation_id === selectedInvestigationId;
     const matchesSearch =
-      ev.original_filename.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ev.sha256_hash.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ev.source_system.toLowerCase().includes(searchTerm.toLowerCase());
+      evidence.original_filename.toLowerCase().includes(query) ||
+      evidence.sha256_hash.toLowerCase().includes(query) ||
+      (evidence.source_system || '').toLowerCase().includes(query);
     const matchesStatus =
-      selectedStatus === 'ALL' || ev.processing_status.toUpperCase() === selectedStatus.toUpperCase();
-    return matchesInv && matchesSearch && matchesStatus;
+      selectedStatus === 'ALL' || evidence.processing_status.toUpperCase() === selectedStatus;
+    return matchesInvestigation && matchesSearch && matchesStatus;
   });
 
-  const getInvestigationName = (invId: string) => {
-    const inv = investigations.find((i) => i.id === invId);
-    return inv ? inv.name : invId.slice(0, 8);
+  const hasActiveFilters =
+    Boolean(searchTerm) || selectedInvestigationId !== 'ALL' || selectedStatus !== 'ALL';
+
+  const clearFilters = () => {
+    setSearchTerm('');
+    setSelectedInvestigationId('ALL');
+    setSelectedStatus('ALL');
   };
 
+  const getInvestigationName = (investigationId: string) => {
+    const investigation = investigations.find((item) => item.id === investigationId);
+    return investigation ? investigation.name : investigationId.slice(0, 8);
+  };
+
+  const totalBytes = evidenceList.reduce((sum, evidence) => sum + (evidence.file_size || 0), 0);
+  const processedCount = evidenceList.filter((evidence) =>
+    ['COMPLETED', 'PARSED', 'PARTIAL'].includes(evidence.processing_status?.toUpperCase())
+  ).length;
+  const caseCount = new Set(evidenceList.map((evidence) => evidence.investigation_id)).size;
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#1e293b]">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-100 flex items-center gap-2">
-            <Database className="w-5 h-5 text-sky-400" />
-            CROSS-INVESTIGATION EVIDENCE REPOSITORY
-          </h1>
-          <p className="text-xs text-slate-400 mt-0.5 font-mono">
-            CRYPTOGRAPHIC BASES, SHA-256 HASH VERIFICATION, AND CHAIN-OF-CUSTODY AUDIT
-          </p>
-        </div>
+    <div className="stagger flex-1 space-y-6">
+      <PageHeader
+        eyebrow="Custody / Artifact repository"
+        title="Evidence repository"
+        description="Every artifact keeps its baseline hash, source context, and chain-of-custody record. Verify bitstream parity without opening the original file."
+        actions={
+          <>
+            <Button variant="secondary" size="sm" icon={<RefreshCw className="h-3.5 w-3.5" />} onClick={fetchData}>Refresh</Button>
+            <Button size="sm" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => navigate('/ingestion')}>Add evidence</Button>
+          </>
+        }
+        meta={
+          <>
+            <Badge variant="INFO" size="sm" label={`${filteredEvidence.length} visible`} />
+            <span className="font-mono text-[10px] text-vig-text-muted">{evidenceList.length} artifacts across {caseCount} case(s)</span>
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Stat label="Artifacts" value={evidenceList.length} icon={<Database className="h-4 w-4" />} tone="info" detail="Sealed evidence files" />
+        <Stat label="Processed" value={processedCount} icon={<CheckCircle className="h-4 w-4" />} tone="success" detail="Parsed or partial" />
+        <Stat label="Stored volume" value={formatBytes(totalBytes)} icon={<HardDrive className="h-4 w-4" />} tone="accent" detail="Original bitstream size" />
+        <Stat label="Cases covered" value={caseCount} icon={<Layers className="h-4 w-4" />} detail="Distinct investigations" />
       </div>
 
-      {/* Filter Toolbar */}
-      <Card className="py-3 px-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
-          <div className="md:col-span-2">
-            <Input
-              icon={<Search className="w-4 h-4" />}
-              placeholder="Search filename, SHA-256 hash, or source system..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div>
-            <Select
-              value={selectedInvestigationId}
-              onChange={(e) => setSelectedInvestigationId(e.target.value)}
-            >
-              <option value="ALL">All Investigations</option>
-              {investigations.map((inv) => (
-                <option key={inv.id} value={inv.id}>
-                  {inv.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Select
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-            >
-              <option value="ALL">All Ingestion Statuses</option>
-              <option value="PARSED">PARSED</option>
-              <option value="PENDING">PENDING</option>
-              <option value="FAILED">FAILED</option>
-            </Select>
-          </div>
+      <Card className="p-3" hover={false}>
+        <div className="grid gap-2.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,0.8fr)]">
+          <Input icon={<Search className="h-3.5 w-3.5" />} placeholder="Search filename, SHA-256, or source system…" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
+          <Select value={selectedInvestigationId} onChange={(event) => setSelectedInvestigationId(event.target.value)}>
+            <option value="ALL">All investigations</option>
+            {investigations.map((investigation) => (
+              <option key={investigation.id} value={investigation.id}>{investigation.name}</option>
+            ))}
+          </Select>
+          <Select value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value)}>
+            <option value="ALL">All statuses</option>
+            <option value="PENDING">Pending</option>
+            <option value="PROCESSING">Processing</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="PARTIAL">Partial</option>
+            <option value="FAILED">Failed</option>
+          </Select>
+        </div>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-vig-border pt-2.5">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-vig-text-muted">Showing {filteredEvidence.length} of {evidenceList.length} artifacts</p>
+          {hasActiveFilters && <Button size="sm" variant="ghost" icon={<X className="h-3.5 w-3.5" />} onClick={clearFilters}>Clear filters</Button>}
         </div>
       </Card>
 
-      {/* Evidence Table */}
       {loading ? (
-        <LoadingSpinner label="Auditing evidence records..." />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <Card key={i} hover={false}>
+              <div className="h-24 flex flex-col gap-3 p-4">
+                <Skeleton className="h-5 w-1/3" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            </Card>
+          ))}
+        </div>
       ) : filteredEvidence.length === 0 ? (
         <EmptyState
-          icon={<Database className="w-8 h-8" />}
+          icon={<Database className="h-6 w-6" />}
           title="No evidence files found"
-          description={
-            searchTerm || selectedInvestigationId !== 'ALL'
-              ? 'No evidence records match your search criteria.'
-              : 'No log or PCAP files have been ingested yet.'
-          }
+          description={hasActiveFilters ? 'No evidence records match the current filters.' : 'No log or packet-capture files have been ingested yet.'}
+          actionLabel={hasActiveFilters ? 'Clear filters' : 'Add evidence'}
+          onAction={hasActiveFilters ? clearFilters : () => navigate('/ingestion')}
         />
       ) : (
-        <Card className="p-0 overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>File Artifact & Case</TableHead>
-                <TableHead>Source Context</TableHead>
-                <TableHead>SHA-256 Baseline</TableHead>
-                <TableHead>Size</TableHead>
-                <TableHead>Ingestion Date</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Verification</TableHead>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Artifact & case</TableHead>
+              <TableHead>Source context</TableHead>
+              <TableHead>SHA-256 baseline</TableHead>
+              <TableHead>Size</TableHead>
+              <TableHead>Ingested</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredEvidence.map((evidence) => (
+              <TableRow key={evidence.id}>
+                <TableCell>
+                  <div className="flex min-w-[180px] items-start gap-2">
+                    <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-vig-border bg-vig-surface-alt text-vig-info"><HardDrive className="h-3.5 w-3.5" /></span>
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-medium text-vig-text-primary">{evidence.original_filename}</div>
+                      <div className="mt-0.5 max-w-[220px] truncate font-mono text-[9px] text-vig-text-muted">{getInvestigationName(evidence.investigation_id)}</div>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="font-mono text-[10px] text-vig-text-secondary">{evidence.source_system || '—'}</div>
+                  <div className="mt-0.5 font-mono text-[9px] text-vig-text-muted">{evidence.source_category || evidence.file_format || '—'}</div>
+                </TableCell>
+                <TableCell><HashDisplay hash={evidence.sha256_hash} truncate /></TableCell>
+                <TableCell className="whitespace-nowrap font-mono text-[10px] text-vig-text-secondary">{formatBytes(evidence.file_size)}</TableCell>
+                <TableCell className="whitespace-nowrap font-mono text-[10px] text-vig-text-muted">{formatDate(evidence.upload_timestamp, 'yyyy-MM-dd HH:mm')}</TableCell>
+                <TableCell><Badge variant={evidence.processing_status} size="sm" label={evidence.processing_status} /></TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <Button size="sm" variant="outline" loading={verifyingId === evidence.id} icon={<ShieldCheck className="h-3.5 w-3.5 text-vig-success" />} onClick={() => handleVerify(evidence)}>Verify</Button>
+                    <a href={evidenceApi.download(evidence.id)} target="_blank" rel="noopener noreferrer" className="grid h-8 w-8 place-items-center rounded-lg border border-vig-border text-vig-text-muted transition-colors hover:border-vig-border-strong hover:text-vig-text-primary" title="Download evidence"><Download className="h-3.5 w-3.5" /></a>
+                  </div>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredEvidence.map((ev) => (
-                <TableRow key={ev.id}>
-                  <TableCell>
-                    <div>
-                      <div className="font-semibold text-slate-100 flex items-center gap-1.5">
-                        <HardDrive className="w-3.5 h-3.5 text-sky-400" />
-                        <span>{ev.original_filename}</span>
-                      </div>
-                      <span className="text-xs font-mono text-slate-500">
-                        Case: {getInvestigationName(ev.investigation_id)}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-xs font-mono text-slate-300">
-                      <div>{ev.source_system}</div>
-                      <span className="text-slate-500">{ev.source_category}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <HashDisplay hash={ev.sha256_hash} truncate />
-                  </TableCell>
-                  <TableCell className="font-mono text-xs text-slate-300">
-                    {formatBytes(ev.file_size)}
-                  </TableCell>
-                  <TableCell className="font-mono text-xs text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                      {formatDate(ev.upload_timestamp, 'yyyy-MM-dd HH:mm')}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={ev.processing_status}
-                      size="sm"
-                      label={ev.processing_status}
-                    />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="inline-flex items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        loading={verifyingId === ev.id}
-                        icon={<ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />}
-                        onClick={() => handleVerify(ev)}
-                      >
-                        Verify
-                      </Button>
-                      <a
-                        href={evidenceApi.download(ev.id)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-1.5 rounded text-slate-400 hover:text-slate-200 hover:bg-[#1a2235] transition-colors"
-                        title="Download Evidence"
-                      >
-                        <Download className="w-4 h-4" />
-                      </a>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+            ))}
+          </TableBody>
+        </Table>
       )}
 
-      {/* Verification Result Modal */}
-      <Modal
-        isOpen={!!verificationResult}
-        onClose={() => setVerificationResult(null)}
-        title="Evidence Baseline Cryptographic Verification"
-        maxWidth="lg"
-      >
+      <Modal isOpen={Boolean(verificationResult)} onClose={() => setVerificationResult(null)} title="Baseline verification" description="Recalculated SHA-256 parity against the sealed ingestion baseline." maxWidth="lg">
         {verificationResult && (
           <div className="space-y-4">
-            <div
-              className={`p-4 rounded-lg border flex items-center gap-3 ${
-                verificationResult.result === 'MATCH'
-                  ? 'bg-emerald-950/40 border-emerald-800 text-emerald-300'
-                  : verificationResult.result === 'MISMATCH'
-                  ? 'bg-red-950/40 border-red-800 text-red-300'
-                  : 'bg-yellow-950/40 border-yellow-800 text-yellow-300'
-              }`}
-            >
-              {verificationResult.result === 'MATCH' ? (
-                <CheckCircle className="w-6 h-6 text-emerald-400 shrink-0" />
-              ) : verificationResult.result === 'MISMATCH' ? (
-                <XCircle className="w-6 h-6 text-red-400 shrink-0" />
-              ) : (
-                <AlertCircle className="w-6 h-6 text-yellow-400 shrink-0" />
-              )}
-              <div>
-                <h4 className="font-bold text-sm uppercase tracking-wide">
-                  INTEGRITY STATUS: {verificationResult.result}
-                </h4>
-                <p className="text-xs opacity-90 mt-0.5">
-                  {verificationResult.result === 'MATCH'
-                    ? 'The recalculated SHA-256 checksum exactly matches the recorded baseline hash. Artifact is intact.'
-                    : verificationResult.result === 'MISMATCH'
-                    ? 'WARNING: The file hash differs from the baseline. Data tampering or bit corruption may have occurred.'
-                    : 'Verification query could not complete hash calculation.'}
-                </p>
-              </div>
-            </div>
+            <Notice tone={verificationResult.result === 'MATCH' ? 'success' : verificationResult.result === 'MISMATCH' ? 'danger' : 'warning'} title={`Integrity status: ${verificationResult.result}`}>
+              {verificationResult.result === 'MATCH'
+                ? 'The recalculated SHA-256 checksum exactly matches the recorded baseline. The artifact is intact.'
+                : verificationResult.result === 'MISMATCH'
+                  ? 'The file hash differs from the baseline. Data tampering or bit corruption may have occurred.'
+                  : 'Verification could not complete hash calculation.'}
+            </Notice>
 
-            <div className="space-y-3 bg-[#0d1117] p-3 rounded border border-[#1e293b] font-mono text-xs">
+
+            <div className="space-y-3 rounded-xl border border-vig-border bg-vig-bg/55 p-3 font-mono text-[10px]">
               {verificationFile && (
                 <div>
-                  <span className="text-slate-500 uppercase block mb-0.5">Artifact:</span>
-                  <span className="text-slate-200 font-bold">{verificationFile.original_filename}</span>
+                  <span className="mono-label block">Artifact</span>
+                  <span className="mt-1 block text-xs text-vig-text-primary">{verificationFile.original_filename}</span>
                 </div>
               )}
               <div>
-                <span className="text-slate-500 uppercase block mb-0.5">Original Baseline Hash:</span>
-                <span className="text-sky-400 break-all">{verificationResult.original_hash}</span>
+                <span className="mono-label block">Original baseline</span>
+                <span className="mt-1 block break-all text-vig-info">{verificationResult.original_hash}</span>
               </div>
               <div>
-                <span className="text-slate-500 uppercase block mb-0.5">Recalculated Hash:</span>
-                <span
-                  className={`break-all ${
-                    verificationResult.result === 'MATCH' ? 'text-emerald-400' : 'text-red-400'
-                  }`}
-                >
-                  {verificationResult.recalculated_hash}
-                </span>
+                <span className="mono-label block">Recalculated hash</span>
+                <span className={`mt-1 block break-all ${verificationResult.result === 'MATCH' ? 'text-vig-success' : 'text-vig-danger'}`}>{verificationResult.recalculated_hash}</span>
               </div>
               <div>
-                <span className="text-slate-500 uppercase block mb-0.5">Verified At:</span>
-                <span className="text-slate-400">{formatDate(verificationResult.verified_at)}</span>
+                <span className="mono-label block">Verified at</span>
+                <span className="mt-1 block text-vig-text-muted">{formatDate(verificationResult.verified_at)}</span>
               </div>
             </div>
 
-            <div className="text-[11px] font-mono text-slate-500 leading-relaxed bg-[#0a0e1a] p-2.5 rounded border border-[#1e293b]">
-              NOTE: A matching hash confirms the file contents match the baseline stored when first collected. It does not verify host authenticity prior to initial collection.
-            </div>
+            <Notice tone="warning" title="Scope of this check">
+              A matching hash confirms the stored file matches its ingestion baseline. It does not attest to host authenticity before collection.
+            </Notice>
 
-            <div className="flex justify-end pt-2 border-t border-[#1e293b]">
-              <Button variant="secondary" onClick={() => setVerificationResult(null)}>
-                Dismiss
-              </Button>
+            <div className="flex justify-end">
+              <Button variant="secondary" onClick={() => setVerificationResult(null)}>Dismiss</Button>
             </div>
           </div>
         )}

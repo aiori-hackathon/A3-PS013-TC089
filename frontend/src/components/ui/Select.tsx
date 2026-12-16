@@ -28,30 +28,29 @@ export const Select: React.FC<SelectProps> = ({
   return (
     <div className="w-full space-y-1.5">
       {label && (
-        <label
-          htmlFor={selectId}
-          className="block text-xs font-semibold uppercase tracking-wider text-slate-300"
-        >
+        <label htmlFor={selectId} className="field-label block">
           {label}
         </label>
       )}
       <select
         id={selectId}
-        className={`w-full bg-[#0d1117] border ${
-          error ? 'border-red-500 focus:border-red-500' : 'border-[#1e293b] focus:border-sky-500'
-        } text-slate-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-sky-500 transition-colors cursor-pointer ${className}`}
+        className={`h-9 w-full cursor-pointer rounded-lg border bg-vig-bg/65 px-3 text-xs text-vig-text-primary outline-none transition-colors ${
+          error
+            ? 'border-vig-danger/70 focus:border-vig-danger'
+            : 'border-vig-border focus:border-vig-accent/70 focus:ring-2 focus:ring-vig-accent/10'
+        } ${className}`}
         {...props}
       >
         {options
           ? options.map((opt) => (
-              <option key={opt.value} value={opt.value} disabled={opt.disabled} className="bg-[#111827] text-slate-200">
+              <option key={opt.value} value={opt.value} disabled={opt.disabled} className="bg-vig-surface text-vig-text-primary">
                 {opt.label}
               </option>
             ))
           : children}
       </select>
-      {error && <p className="text-xs text-red-400">{error}</p>}
-      {helperText && !error && <p className="text-xs text-slate-500">{helperText}</p>}
+      {error && <p className="text-[11px] text-vig-danger">{error}</p>}
+      {helperText && !error && <p className="text-[11px] text-vig-text-muted">{helperText}</p>}
     </div>
   );
 };

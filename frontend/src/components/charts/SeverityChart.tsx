@@ -1,12 +1,4 @@
 import React from 'react';
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from 'recharts';
 
 interface SeverityData {
   severity: string;
@@ -18,72 +10,65 @@ interface SeverityChartProps {
   height?: number;
 }
 
+const SEVERITY_ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] as const;
+
 const SEVERITY_COLORS: Record<string, string> = {
-  CRITICAL: '#ef4444',
-  HIGH: '#f87171',
-  MEDIUM: '#f59e0b',
-  LOW: '#eab308',
-  INFO: '#38bdf8',
-  UNKNOWN: '#94a3b8',
+  CRITICAL: '#ff6b81',
+  HIGH: '#ffa36b',
+  MEDIUM: '#ffc46b',
+  LOW: '#6bc8ff',
+  INFO: '#c8fa6b',
+  UNKNOWN: '#6c7585',
 };
 
-export const SeverityChart: React.FC<SeverityChartProps> = ({
-  data,
-  height = 260,
-}) => {
-  const chartData = data && data.length > 0 ? data : [];
+export const SeverityChart: React.FC<SeverityChartProps> = ({ data }) => {
+  const counts = new Map((data || []).map((item) => [item.severity.toUpperCase(), item.count]));
+  const total = (data || []).reduce((sum, item) => sum + item.count, 0);
 
-  if (chartData.length === 0 || chartData.every((d) => d.count === 0)) {
+  if (total === 0) {
     return (
-      <div className="flex h-56 items-center justify-center text-xs font-mono text-slate-500">
-        NO SEVERITY TELEMETRY AVAILABLE
+      <div className="flex h-24 items-center justify-center text-xs text-vig-text-muted">
+        No severity data yet
       </div>
     );
   }
 
+  const rows = SEVERITY_ORDER.filter(
+    (severity) => (counts.get(severity) ?? 0) > 0 || counts.has(severity)
+  );
+
   return (
-    <div className="w-full" style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie
-            data={chartData}
-            dataKey="count"
-            nameKey="severity"
-            cx="50%"
-            cy="50%"
-            innerRadius={55}
-            outerRadius={85}
-            paddingAngle={3}
-            stroke="#111827"
-            strokeWidth={2}
-          >
-            {chartData.map((entry, index) => {
-              const color =
-                SEVERITY_COLORS[entry.severity.toUpperCase()] ||
-                `hsl(${(index * 70) % 360}, 70%, 50%)`;
-              return <Cell key={`cell-${index}`} fill={color} />;
-            })}
-          </Pie>
-          <Tooltip
-            contentStyle={{
-              backgroundColor: '#111827',
-              borderColor: '#1e293b',
-              borderRadius: '0.375rem',
-              color: '#f8fafc',
-              fontSize: '12px',
-              fontFamily: 'monospace',
-            }}
-            itemStyle={{ color: '#38bdf8' }}
-          />
-          <Legend
-            verticalAlign="bottom"
-            height={36}
-            formatter={(value: string) => (
-              <span className="text-xs font-mono text-slate-300">{value}</span>
-            )}
-          />
-        </PieChart>
-      </ResponsiveContainer>
+    <div className="space-y-2.5">
+      {rows.map((severity) => {
+        const count = counts.get(severity) ?? 0;
+        const share = total > 0 ? (count / total) * 100 : 0;
+        return (
+          <div key={severity} className="space-y-1">
+            <div className="flex items-center justify-between font-mono text-[11px]">
+              <span className="text-vig-text-secondary">{severity}</span>
+              <span className="tabular-nums text-vig-text-muted">
+                {count.toLocaleString()}
+                <span className="ml-1.5 text-[10px] text-vig-text-muted">
+                  {share.toFixed(share >= 10 ? 0 : 1)}%
+                </span>
+              </span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-vig-bg">
+              <div
+                className="h-full"
+                style={{
+                  width: `${Math.max(share, count > 0 ? 1.5 : 0)}%`,
+                  backgroundColor: SEVERITY_COLORS[severity],
+                }}
+              />
+            </div>
+          </div>
+        );
+      })}
+      <div className="flex items-center justify-between border-t border-vig-border pt-2 font-mono text-[10px] text-vig-text-muted">
+        <span>Total classified</span>
+        <span className="tabular-nums">{total.toLocaleString()}</span>
+      </div>
     </div>
   );
 };

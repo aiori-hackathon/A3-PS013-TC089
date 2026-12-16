@@ -24,6 +24,7 @@ interface BadgeProps {
   children?: React.ReactNode;
   className?: string;
   size?: 'sm' | 'md';
+  dot?: boolean;
 }
 
 export const Badge: React.FC<BadgeProps> = ({
@@ -32,52 +33,64 @@ export const Badge: React.FC<BadgeProps> = ({
   children,
   className = '',
   size = 'md',
+  dot = false,
 }) => {
-  const normalizedVariant = (variant || '').toUpperCase();
+  const normalized = (variant || '').toUpperCase();
 
-  let colorClasses = 'bg-slate-800 text-slate-300 border border-slate-700';
+  let colorClasses = 'bg-vig-surface-alt text-vig-text-secondary border-vig-border';
+  let dotClass = 'bg-vig-text-muted';
 
-  switch (normalizedVariant) {
+  const danger = 'bg-vig-danger/10 text-vig-danger border-vig-danger/30';
+  const high = 'bg-[#ffa36b]/10 text-[#ffa36b] border-[#ffa36b]/30';
+  const warning = 'bg-vig-warning/10 text-vig-warning border-vig-warning/30';
+  const success = 'bg-vig-success/10 text-vig-success border-vig-success/30';
+  const info = 'bg-vig-info/10 text-vig-info border-vig-info/30';
+  const neutral = 'bg-vig-surface-alt text-vig-text-muted border-vig-border';
+
+  switch (normalized) {
     case 'CRITICAL':
-    case 'HIGH':
     case 'MISMATCH':
     case 'CLOSED':
     case 'FAILED':
-      colorClasses = 'bg-red-950/60 text-red-400 border border-red-800/80';
+      colorClasses = danger;
+      dotClass = 'bg-vig-danger';
+      break;
+    case 'HIGH':
+      colorClasses = high;
+      dotClass = 'bg-[#ffa36b]';
       break;
     case 'MEDIUM':
     case 'PARTIAL':
-      colorClasses = 'bg-orange-950/60 text-orange-400 border border-orange-800/80';
-      break;
     case 'LOW':
     case 'PENDING':
     case 'ERROR':
-      colorClasses = 'bg-yellow-950/60 text-yellow-400 border border-yellow-800/80';
+      colorClasses = warning;
+      dotClass = 'bg-vig-warning';
       break;
     case 'INFO':
-      colorClasses = 'bg-blue-950/60 text-blue-400 border border-blue-800/80';
+      colorClasses = info;
+      dotClass = 'bg-vig-info';
       break;
     case 'MATCH':
     case 'ACTIVE':
     case 'PARSED':
-    case 'VIGILANCE':
-      colorClasses = 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/80';
+      colorClasses = success;
+      dotClass = 'bg-vig-success';
       break;
     case 'ARCHIVED':
     case 'MANUAL':
-      colorClasses = 'bg-slate-800/80 text-slate-400 border border-slate-700';
-      break;
-    default:
-      colorClasses = 'bg-slate-800/80 text-slate-300 border border-slate-700';
+      colorClasses = neutral;
+      dotClass = 'bg-vig-text-muted';
       break;
   }
 
-  const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-xs';
+  const sizeClasses = size === 'sm' ? 'h-5 px-1.5 text-[9px]' : 'h-6 px-2 text-[9px]';
 
   return (
     <span
-      className={`inline-flex items-center gap-1 font-medium rounded-full tracking-wide uppercase transition-colors ${sizeClasses} ${colorClasses} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border font-mono font-medium uppercase tracking-[0.08em] ${sizeClasses} ${colorClasses} ${className}`}
     >
+      {dot && <span className={`h-1 w-1 rounded-full ${dotClass}`} />}
       {label || children}
     </span>
   );

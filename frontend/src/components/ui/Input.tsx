@@ -21,31 +21,28 @@ export const Input: React.FC<InputProps> = ({
   return (
     <div className="w-full space-y-1.5">
       {label && (
-        <label
-          htmlFor={inputId}
-          className="block text-xs font-semibold uppercase tracking-wider text-slate-300"
-        >
+        <label htmlFor={inputId} className="field-label block">
           {label}
         </label>
       )}
-      <div className="relative rounded-md shadow-sm">
+      <div className="relative">
         {icon && (
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-vig-text-muted">
             {icon}
           </div>
         )}
         <input
           id={inputId}
-          className={`w-full bg-[#0d1117] border ${
-            error ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-[#1e293b] focus:border-sky-500 focus:ring-sky-500'
-          } text-slate-200 placeholder-slate-500 rounded-md py-2 text-sm focus:outline-none focus:ring-1 transition-colors ${
-            icon ? 'pl-9 pr-3' : 'px-3'
-          } ${className}`}
+          className={`h-9 w-full rounded-lg border bg-vig-bg/65 text-xs text-vig-text-primary outline-none transition-colors placeholder:text-vig-text-muted/70 ${
+            error
+              ? 'border-vig-danger/70 focus:border-vig-danger focus:ring-2 focus:ring-vig-danger/15'
+              : 'border-vig-border focus:border-vig-accent/70 focus:ring-2 focus:ring-vig-accent/10'
+          } ${icon ? 'pl-9 pr-3' : 'px-3'} ${className}`}
           {...props}
         />
       </div>
-      {error && <p className="text-xs text-red-400">{error}</p>}
-      {helperText && !error && <p className="text-xs text-slate-500">{helperText}</p>}
+      {error && <p className="text-[11px] text-vig-danger">{error}</p>}
+      {helperText && !error && <p className="text-[11px] text-vig-text-muted">{helperText}</p>}
     </div>
   );
 };

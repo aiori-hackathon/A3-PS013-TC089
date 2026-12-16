@@ -1,413 +1,631 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Clock,
-  Search,
   ArrowUpDown,
-  Code,
-  User,
-  Globe,
-  AlertTriangle,
+  Bookmark,
+  Check,
   ChevronDown,
-  ChevronUp,
+  Code,
+  Download,
+  Globe,
+  MessageSquare,
+  Pencil,
+  Plus,
+  Search,
+  Tag,
+  Trash2,
+  Upload,
+  User,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { investigationsApi } from '../services/api';
-import type { Event, Investigation } from '../types';
+import { investigationsApi, timelineCollaborationApi } from '../services/api';
+import type { Event, EventAnnotation, SavedTimelineView } from '../types';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
+import { Textarea } from '../components/ui/Textarea';
 import { Badge } from '../components/ui/Badge';
+import { Modal } from '../components/ui/Modal';
+import { Drawer } from '../components/ui/Drawer';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { EmptyState } from '../components/ui/EmptyState';
+import { PageHeader } from '../components/ui/PageHeader';
+import { CaseSelector } from '../components/ui/CaseSelector';
+import { Notice } from '../components/ui/Notice';
 import { formatDate } from '../utils/formatters';
+import { useInvestigations } from '../hooks/useInvestigations';
+
+const severityRail: Record<string, string> = {
+  CRITICAL: 'bg-vig-danger',
+  HIGH: 'bg-[#ffa36b]',
+  MEDIUM: 'bg-vig-warning',
+  LOW: 'bg-vig-info',
+  INFO: 'bg-vig-accent',
+};
 
 export const Timeline: React.FC = () => {
   const [searchParams] = useSearchParams();
-
-  const [investigations, setInvestigations] = useState<Investigation[]>([]);
+  const navigate = useNavigate();
+  const { investigations, activeInvestigationId, selectActiveInvestigation } = useInvestigations();
   const [selectedInvId, setSelectedInvId] = useState<string>('');
   const [events, setEvents] = useState<Event[]>([]);
-  const [uncertainEvents, setUncertainEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Filters
   const [searchTerm, setSearchTerm] = useState('');
   const [ipFilter, setIpFilter] = useState('');
   const [userFilter, setUserFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
   const [severityFilter, setSeverityFilter] = useState('ALL');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [expandedRawIds, setExpandedRawIds] = useState<Record<string, boolean>>({});
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [savedViews, setSavedViews] = useState<SavedTimelineView[]>([]);
+  const [selectedSavedView, setSelectedSavedView] = useState('');
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [viewName, setViewName] = useState('');
+  const [collabEvent, setCollabEvent] = useState<Event | null>(null);
+  const [collabTags, setCollabTags] = useState<string[]>([]);
+  const [annotations, setAnnotations] = useState<EventAnnotation[]>([]);
+  const [newTag, setNewTag] = useState('');
+  const [newAnnotation, setNewAnnotation] = useState('');
+  const [editingAnnotationId, setEditingAnnotationId] = useState<string | null>(null);
+  const [editingAnnotationNote, setEditingAnnotationNote] = useState('');
+  const [collabLoading, setCollabLoading] = useState(false);
 
   useEffect(() => {
-    const fetchInvs = async () => {
-      try {
-        const res = await investigationsApi.list();
-        const list = Array.isArray(res.data) ? res.data : [];
-        setInvestigations(list);
-
-        const paramId = searchParams.get('investigation_id');
-        if (paramId && list.some((i) => i.id === paramId)) {
-          setSelectedInvId(paramId);
-        } else if (list.length > 0 && !selectedInvId) {
-          setSelectedInvId(list[0].id);
-        }
-      } catch {
-        toast.error('Failed to load investigations');
-      }
-    };
-    fetchInvs();
-  }, [searchParams, selectedInvId]);
+    const paramId = searchParams.get('investigation_id');
+    if (paramId && investigations.some((item) => item.id === paramId)) {
+      setSelectedInvId(paramId);
+      if (paramId !== activeInvestigationId) selectActiveInvestigation(paramId);
+      return;
+    }
+    setSelectedInvId(activeInvestigationId || '');
+  }, [searchParams, investigations, activeInvestigationId, selectActiveInvestigation]);
 
   const loadTimelineEvents = useCallback(async () => {
     if (!selectedInvId) {
       setEvents([]);
-      setUncertainEvents([]);
       setTotalPages(1);
       setLoading(false);
       return;
     }
     try {
       setLoading(true);
-      const res = await investigationsApi.getTimeline(selectedInvId, {
+      const response = await investigationsApi.getTimeline(selectedInvId, {
         search: searchTerm || undefined,
         ip: ipFilter || undefined,
         username: userFilter || undefined,
+        tag: tagFilter || undefined,
         severity: severityFilter === 'ALL' ? undefined : severityFilter,
         category: categoryFilter === 'ALL' ? undefined : categoryFilter,
         sort_asc: sortOrder === 'asc',
         page,
         page_size: 50,
       });
-
-      if (res.data && 'events' in res.data) {
-        setEvents(res.data.events || []);
-        setUncertainEvents(res.data.uncertain_events || []);
-        setTotalPages(
-          res.data.total_pages ||
-            Math.max(1, Math.ceil((res.data.total || 0) / 50))
-        );
-      } else if (Array.isArray(res.data)) {
-        setEvents(res.data);
-        setUncertainEvents([]);
+      if (response.data && 'events' in response.data) {
+        setEvents(response.data.events || []);
+        setTotalPages(response.data.total_pages || Math.max(1, Math.ceil((response.data.total || 0) / 50)));
+      } else if (Array.isArray(response.data)) {
+        setEvents(response.data);
         setTotalPages(1);
       }
     } catch {
       toast.error('Failed to load timeline events');
       setEvents([]);
-      setUncertainEvents([]);
       setTotalPages(1);
     } finally {
       setLoading(false);
     }
-  }, [selectedInvId, searchTerm, ipFilter, userFilter, severityFilter, categoryFilter, sortOrder, page]);
+  }, [selectedInvId, searchTerm, ipFilter, userFilter, tagFilter, severityFilter, categoryFilter, sortOrder, page]);
 
   useEffect(() => {
     loadTimelineEvents();
   }, [loadTimelineEvents]);
 
-  const toggleRaw = (id: string) => {
-    setExpandedRawIds((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
+  useEffect(() => {
+    if (!selectedInvId) {
+      setSavedViews([]);
+      setSelectedSavedView('');
+      return;
+    }
+    investigationsApi
+      .getSavedViews(selectedInvId)
+      .then((response) => setSavedViews(Array.isArray(response.data) ? response.data : []))
+      .catch(() => toast.error('Failed to load saved views'));
+  }, [selectedInvId]);
+
+  const currentFilters = () => ({
+    search: searchTerm || undefined,
+    ip: ipFilter || undefined,
+    username: userFilter || undefined,
+    tag: tagFilter || undefined,
+    severity: severityFilter === 'ALL' ? undefined : severityFilter,
+    category: categoryFilter === 'ALL' ? undefined : categoryFilter,
+    sort_asc: sortOrder === 'asc',
+  });
+
+  const applySavedView = (viewId: string) => {
+    setSelectedSavedView(viewId);
+    const view = savedViews.find((item) => item.id === viewId);
+    if (!view) return;
+    setSearchTerm(view.filters.search || '');
+    setIpFilter(view.filters.ip || '');
+    setUserFilter(view.filters.username || '');
+    setTagFilter(view.filters.tag || '');
+    setSeverityFilter(view.filters.severity || 'ALL');
+    setCategoryFilter(view.filters.category || 'ALL');
+    setSortOrder(view.filters.sort_asc === false ? 'desc' : 'asc');
+    setPage(1);
+    toast.success(`Applied "${view.name}"`);
   };
 
-  const getBorderColorBySeverity = (severity: string) => {
-    const s = severity?.toUpperCase();
-    switch (s) {
-      case 'CRITICAL':
-      case 'HIGH':
-        return 'border-l-4 border-l-red-500';
-      case 'MEDIUM':
-        return 'border-l-4 border-l-orange-500';
-      case 'LOW':
-        return 'border-l-4 border-l-yellow-500';
-      case 'INFO':
-      default:
-        return 'border-l-4 border-l-sky-500';
+  const hasActiveFilters = Boolean(
+    searchTerm || ipFilter || userFilter || tagFilter || severityFilter !== 'ALL' || categoryFilter !== 'ALL' || sortOrder !== 'desc'
+  );
+
+  const clearFilters = () => {
+    setSearchTerm('');
+    setIpFilter('');
+    setUserFilter('');
+    setTagFilter('');
+    setSeverityFilter('ALL');
+    setCategoryFilter('ALL');
+    setSortOrder('desc');
+    setSelectedSavedView('');
+    setPage(1);
+  };
+
+  const saveCurrentView = async () => {
+    if (!selectedInvId) {
+      toast.error('Select an investigation first');
+      return;
+    }
+    if (!viewName.trim()) {
+      toast.error('Enter a name for the view');
+      return;
+    }
+    try {
+      const response = await investigationsApi.createSavedView(selectedInvId, {
+        name: viewName.trim(),
+        filters: currentFilters(),
+      });
+      setSavedViews((current) => [...current, response.data].sort((a, b) => a.name.localeCompare(b.name)));
+      setSelectedSavedView(response.data.id);
+      setViewName('');
+      setIsViewModalOpen(false);
+      toast.success('Timeline view saved');
+    } catch (error) {
+      const detail = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      toast.error(detail || 'Failed to save timeline view');
     }
   };
 
+  const deleteSavedView = async () => {
+    if (!selectedSavedView) return;
+    try {
+      await investigationsApi.deleteSavedView(selectedSavedView);
+      setSavedViews((current) => current.filter((view) => view.id !== selectedSavedView));
+      setSelectedSavedView('');
+      toast.success('Saved view removed');
+    } catch {
+      toast.error('Failed to remove saved view');
+    }
+  };
+
+  const updateCurrentView = async () => {
+    if (!selectedSavedView) return;
+    try {
+      const response = await investigationsApi.updateSavedView(selectedSavedView, { filters: currentFilters() });
+      setSavedViews((current) => current.map((view) => (view.id === response.data.id ? response.data : view)));
+      toast.success('Saved view updated with current filters');
+    } catch (error) {
+      const detail = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      toast.error(detail || 'Failed to update saved view');
+    }
+  };
+
+  const exportTimeline = (format: 'csv' | 'jsonl') => {
+    if (!selectedInvId) {
+      toast.error('Select an investigation first');
+      return;
+    }
+    const url = investigationsApi.getTimelineExportUrl(selectedInvId, format, currentFilters());
+    const link = document.createElement('a');
+    link.href = url;
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast.success(`Exporting ${format.toUpperCase()} timeline`);
+  };
+
+  const openCollaboration = async (event: Event) => {
+    setCollabEvent(event);
+    setNewTag('');
+    setNewAnnotation('');
+    setEditingAnnotationId(null);
+    setEditingAnnotationNote('');
+    setCollabLoading(true);
+    try {
+      const [tagResponse, annotationResponse] = await Promise.all([
+        timelineCollaborationApi.listTags(event.investigation_id, event.id),
+        timelineCollaborationApi.listAnnotations(event.id),
+      ]);
+      setCollabTags(tagResponse.data.map((row) => row.tag));
+      setAnnotations(annotationResponse.data);
+    } catch {
+      toast.error('Failed to load triage notes');
+      setCollabTags(event.tags || []);
+      setAnnotations([]);
+    } finally {
+      setCollabLoading(false);
+    }
+  };
+
+  const refreshCollaboration = async (event: Event) => {
+    const [tagResponse, annotationResponse] = await Promise.all([
+      timelineCollaborationApi.listTags(event.investigation_id, event.id),
+      timelineCollaborationApi.listAnnotations(event.id),
+    ]);
+    setCollabTags(tagResponse.data.map((row) => row.tag));
+    setAnnotations(annotationResponse.data);
+    await loadTimelineEvents();
+  };
+
+  const addCollabTag = async () => {
+    if (!collabEvent || !newTag.trim()) return;
+    try {
+      await timelineCollaborationApi.addTag(collabEvent.id, newTag.trim());
+      setNewTag('');
+      await refreshCollaboration(collabEvent);
+      toast.success('Tag added');
+    } catch (error) {
+      const detail = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      toast.error(detail || 'Failed to add tag');
+    }
+  };
+
+  const removeCollabTag = async (tag: string) => {
+    if (!collabEvent) return;
+    try {
+      await timelineCollaborationApi.removeTag(collabEvent.id, tag);
+      await refreshCollaboration(collabEvent);
+      toast.success('Tag removed');
+    } catch {
+      toast.error('Failed to remove tag');
+    }
+  };
+
+  const addCollabAnnotation = async () => {
+    if (!collabEvent || !newAnnotation.trim()) return;
+    try {
+      await timelineCollaborationApi.addAnnotation(collabEvent.id, newAnnotation.trim());
+      setNewAnnotation('');
+      await refreshCollaboration(collabEvent);
+      toast.success('Triage note added');
+    } catch {
+      toast.error('Failed to add triage note');
+    }
+  };
+
+  const startEditingAnnotation = (annotation: EventAnnotation) => {
+    setEditingAnnotationId(annotation.id);
+    setEditingAnnotationNote(annotation.note);
+  };
+
+  const cancelEditingAnnotation = () => {
+    setEditingAnnotationId(null);
+    setEditingAnnotationNote('');
+  };
+
+  const saveEditedAnnotation = async () => {
+    if (!collabEvent || !editingAnnotationId || !editingAnnotationNote.trim()) return;
+    try {
+      await timelineCollaborationApi.updateAnnotation(editingAnnotationId, editingAnnotationNote.trim());
+      cancelEditingAnnotation();
+      await refreshCollaboration(collabEvent);
+      toast.success('Triage note updated');
+    } catch (error) {
+      const detail = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      toast.error(detail || 'Failed to update triage note');
+    }
+  };
+
+  const removeCollabAnnotation = async (annotationId: string) => {
+    if (!collabEvent) return;
+    try {
+      await timelineCollaborationApi.deleteAnnotation(annotationId);
+      await refreshCollaboration(collabEvent);
+      toast.success('Triage note removed');
+    } catch {
+      toast.error('Failed to remove triage note');
+    }
+  };
+
+  const closeCollaboration = () => {
+    setCollabEvent(null);
+    setEditingAnnotationId(null);
+    setEditingAnnotationNote('');
+  };
+
+  const toggleRaw = (id: string) => {
+    setExpandedRawIds((current) => ({ ...current, [id]: !current[id] }));
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#1e293b]">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-100 flex items-center gap-2">
-            <Clock className="w-5 h-5 text-sky-400" />
-            UNIFIED FORENSIC TIMELINE & CHRONOLOGY
-          </h1>
-          <p className="text-xs text-slate-400 mt-0.5 font-mono">
-            NORMALIZED UTC CROSS-SOURCE EVENT RECONSTRUCTION
-          </p>
-        </div>
+    <div className="stagger flex-1 space-y-6">
+      <PageHeader
+        eyebrow="Investigate / Chronological stream"
+        title="Timeline"
+        description="Normalized UTC events reconstructed across every source, with analyst tags and notes kept separate from sealed evidence."
+        actions={
+          <>
+            <Button variant="secondary" size="sm" icon={<Bookmark className="h-3.5 w-3.5" />} onClick={() => setIsViewModalOpen(true)}>Save view</Button>
+            <Button variant="secondary" size="sm" icon={<Download className="h-3.5 w-3.5" />} onClick={() => exportTimeline('csv')}>CSV</Button>
+            <Button variant="secondary" size="sm" icon={<Download className="h-3.5 w-3.5" />} onClick={() => exportTimeline('jsonl')}>JSONL</Button>
+            <Button variant="outline" size="sm" icon={<Upload className="h-3.5 w-3.5" />} onClick={() => navigate(`/ingestion?investigation_id=${selectedInvId}&from=timeline`)}>Import</Button>
+          </>
+        }
+        meta={
+          <>
+            <Badge variant="INFO" dot label={`${events.length} on page`} />
+            <span className="font-mono text-[10px] text-vig-text-muted">Page {page} of {totalPages} · 50 events/page</span>
+          </>
+        }
+      />
 
-        {/* Case selector dropdown */}
-        <div className="w-full sm:w-72">
-          <Select
-            label="Active Investigation Context"
-            value={selectedInvId}
-            onChange={(e) => {
-              setSelectedInvId(e.target.value);
-              setPage(1);
-            }}
-          >
-            {investigations.map((inv) => (
-              <option key={inv.id} value={inv.id}>
-                {inv.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-      </div>
-
-      {/* Filter Bar */}
-      <Card className="py-3 px-4">
-        <div className="space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <div className="md:col-span-2">
-              <Input
-                icon={<Search className="w-4 h-4" />}
-                placeholder="Search description, event payload, or keyword..."
-                value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setPage(1);
-                }}
-              />
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
+        <CaseSelector
+          investigations={investigations}
+          value={selectedInvId}
+          onChange={(id) => {
+            setSelectedInvId(id);
+            selectActiveInvestigation(id);
+            setPage(1);
+          }}
+          label="Active case context"
+        />
+        <Card className="p-3" hover={false}>
+          <div className="flex items-start justify-between gap-3 mb-2.5">
+            <div className="min-w-0 flex-1">
+              <Input icon={<Search className="h-3.5 w-3.5" />} placeholder="Search description, payload, or keyword…" value={searchTerm} onChange={(event) => { setSearchTerm(event.target.value); setPage(1); }} className="w-full" />
             </div>
-            <div>
-              <Input
-                icon={<Globe className="w-4 h-4" />}
-                placeholder="Filter by IP..."
-                value={ipFilter}
-                onChange={(e) => {
-                  setIpFilter(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </div>
-            <div>
-              <Input
-                icon={<User className="w-4 h-4" />}
-                placeholder="Filter by User..."
-                value={userFilter}
-                onChange={(e) => {
-                  setUserFilter(e.target.value);
-                  setPage(1);
-                }}
-              />
+            <div className="shrink-0 flex items-center gap-1.5">
+              <Button size="sm" variant="ghost" icon={<X className="h-3 w-3" />} onClick={clearFilters} disabled={!hasActiveFilters} title="Clear filters">{hasActiveFilters ? 'Clear' : 'Clear filters'}</Button>
+              <button type="button" onClick={() => setShowAdvancedFilters(!showAdvancedFilters)} className={`grid h-8 w-8 place-items-center rounded-lg border border-vig-border transition-colors ${showAdvancedFilters ? 'border-vig-accent bg-vig-accent/10 text-vig-accent' : 'text-vig-text-muted hover:bg-vig-surface-alt hover:text-vig-text-primary'}`} title="Show advanced filters">
+                <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${showAdvancedFilters ? 'rotate-180' : ''}`} />
+              </button>
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#1e293b]">
-            <div className="flex items-center gap-3 flex-wrap">
-              <div className="w-40">
-                <Select
-                  value={severityFilter}
-                  onChange={(e) => {
-                    setSeverityFilter(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="ALL">All Severities</option>
-                  <option value="CRITICAL">CRITICAL</option>
-                  <option value="HIGH">HIGH</option>
-                  <option value="MEDIUM">MEDIUM</option>
-                  <option value="LOW">LOW</option>
-                  <option value="INFO">INFO</option>
+          {showAdvancedFilters && (
+            <div className="space-y-2.5">
+              <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] md:grid-cols-4">
+                <Input icon={<Globe className="h-3.5 w-3.5" />} placeholder="IP address" value={ipFilter} onChange={(event) => { setIpFilter(event.target.value); setPage(1); }} />
+                <Input icon={<User className="h-3.5 w-3.5" />} placeholder="Username" value={userFilter} onChange={(event) => { setUserFilter(event.target.value); setPage(1); }} />
+                <Input icon={<Tag className="h-3.5 w-3.5" />} placeholder="Analyst tag" value={tagFilter} onChange={(event) => { setTagFilter(event.target.value); setPage(1); }} />
+                <Select label="Severity" value={severityFilter} onChange={(event) => { setSeverityFilter(event.target.value); setPage(1); }} className="w-full">
+                  <option value="ALL">All severities</option>
+                  <option value="CRITICAL">Critical</option>
+                  <option value="HIGH">High</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="LOW">Low</option>
+                  <option value="INFO">Info</option>
                 </Select>
               </div>
-
-              <div className="w-48">
-                <Select
-                  value={categoryFilter}
-                  onChange={(e) => {
-                    setCategoryFilter(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="ALL">All Event Types</option>
-                  <option value="LOGIN_FAILURE">Failed Login</option>
-                  <option value="LOGIN_SUCCESS">Successful Login</option>
-                  <option value="NETWORK_CONNECTION">Network Connection</option>
-                  <option value="SSH_CONNECTION">SSH Connection</option>
-                  <option value="PRIVILEGE_CHANGE">Privilege Change</option>
-                  <option value="FILE_ACCESS">File Access</option>
-                  <option value="ACCOUNT_CHANGE">Account Change</option>
-                  <option value="APPLICATION_ERROR">Application Error</option>
-                  <option value="HTTP_REQUEST">HTTP Request</option>
-                  <option value="SYSTEM_EVENT">System Event</option>
+              <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] md:grid-cols-4">
+                <Select label="Event type" value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setPage(1); }} className="w-full">
+                  <option value="ALL">All event types</option>
+                  <option value="LOGIN_FAILURE">Failed login</option>
+                  <option value="LOGIN_SUCCESS">Successful login</option>
+                  <option value="NETWORK_CONNECTION">Network connection</option>
+                  <option value="SSH_CONNECTION">SSH connection</option>
+                  <option value="PRIVILEGE_CHANGE">Privilege change</option>
+                  <option value="FILE_ACCESS">File access</option>
+                  <option value="ACCOUNT_CHANGE">Account change</option>
+                  <option value="APPLICATION_ERROR">Application error</option>
+                  <option value="HTTP_REQUEST">HTTP request</option>
+                  <option value="SYSTEM_EVENT">System event</option>
                   <option value="UNCATEGORIZED">Uncategorized</option>
                 </Select>
+                <Select label="Saved views" value={selectedSavedView} onChange={(event) => applySavedView(event.target.value)} className="w-full">
+                  <option value="">Saved views</option>
+                  {savedViews.map((view) => <option key={view.id} value={view.id}>{view.name}</option>)}
+                </Select>
+                <div className="flex items-end gap-2">
+                  <Button size="sm" variant="ghost" icon={<ArrowUpDown className="h-3 w-3" />} onClick={() => setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')} title="Toggle sort">{sortOrder === 'desc' ? 'Newest' : 'Oldest'}</Button>
+                  {selectedSavedView && <Button size="sm" variant="ghost" icon={<Check className="h-3 w-3" />} onClick={updateCurrentView} title="Update saved view">Update</Button>}
+                  {selectedSavedView && <Button size="sm" variant="ghost" icon={<Trash2 className="h-3 w-3" />} onClick={deleteSavedView} title="Remove saved view">Remove</Button>}
+                </div>
               </div>
             </div>
+          )}
+        </Card>
+      </div>
 
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={<ArrowUpDown className="w-3.5 h-3.5" />}
-                onClick={() => setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')}
-              >
-                Sort: {sortOrder === 'desc' ? 'Newest First' : 'Oldest First'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </Card>
+      <Notice tone="info" title="Collaboration stays separate from evidence">
+        Tags and notes are additive analyst metadata. They never rewrite parsed events or sealed raw evidence, and exports preserve them as columns without reattaching them on import.
+      </Notice>
 
-      {/* Timeline Stream */}
       {loading ? (
-        <LoadingSpinner label="Reconstructing chronological events..." />
+        <LoadingSpinner label="Reconstructing chronological events…" />
       ) : events.length === 0 ? (
         <EmptyState
-          icon={<Clock className="w-8 h-8" />}
+          icon={<MessageSquare className="h-6 w-6" />}
           title="No timeline events recorded"
-          description={
-            !selectedInvId
-              ? 'Please select an active investigation above to inspect its chronological timeline.'
-              : 'No normalized events match your current filter parameters or log files have not yet been ingested.'
-          }
+          description={!selectedInvId ? 'Select an active investigation to inspect its chronological timeline.' : 'No normalized events match the current filters, or logs have not been ingested yet.'}
+          actionLabel={!selectedInvId ? undefined : 'Clear filters'}
+          onAction={!selectedInvId ? undefined : clearFilters}
         />
       ) : (
-        <div className="space-y-3">
-          {events.map((evt) => {
-            const isExpanded = !!expandedRawIds[evt.id];
-            const borderStyle = getBorderColorBySeverity(evt.severity);
-
+        <div className="space-y-2">
+          {events.map((event) => {
+            const isExpanded = !!expandedRawIds[event.id];
+            const rail = severityRail[event.severity?.toUpperCase()] || severityRail.INFO;
             return (
-              <div
-                key={evt.id}
-                className={`bg-[#111827] border border-[#1e293b] rounded-lg p-4 transition-all hover:border-slate-700 ${borderStyle}`}
-              >
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <span className="font-mono text-sm font-bold text-sky-400">
-                      {formatDate(evt.normalized_timestamp || evt.original_timestamp)}
-                    </span>
-                    {evt.original_timestamp && (
-                      <span className="text-[11px] font-mono text-slate-500">
-                        (Raw: {evt.original_timestamp})
-                      </span>
-                    )}
-                    <Badge variant={evt.severity} size="sm" label={evt.severity} />
-                    <Badge variant="DEFAULT" size="sm" label={evt.event_category} />
-                    {evt.source_system && (
-                      <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-[#1a2235] text-slate-300 border border-[#1e293b]">
-                        {evt.source_system}
-                      </span>
-                    )}
+              <article key={event.id} className="group relative overflow-hidden rounded-xl border border-vig-border bg-vig-surface/70 transition-colors hover:border-vig-border-strong">
+                <span className={`absolute inset-y-0 left-0 w-0.5 ${rail}`} />
+                <div className="px-4 py-3.5 pl-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <time className="font-mono text-[11px] font-medium text-vig-text-primary">{formatDate(event.normalized_timestamp || event.original_timestamp)}</time>
+                        {event.original_timestamp && event.normalized_timestamp && <span className="font-mono text-[9px] text-vig-text-muted">raw {event.original_timestamp}</span>}
+                        <Badge variant={event.severity} size="sm" label={event.severity} />
+                        <Badge variant="DEFAULT" size="sm" label={event.event_category} />
+                        {event.source_system && <span className="rounded-md border border-vig-border bg-vig-bg/60 px-1.5 py-0.5 font-mono text-[9px] text-vig-text-muted">{event.source_system}</span>}
+                      </div>
+                      <p className="mt-2 max-w-4xl text-xs leading-relaxed text-vig-text-secondary">{event.description}</p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      {event.username && <span className="inline-flex items-center gap-1 font-mono text-[10px] text-vig-success"><User className="h-3 w-3" />{event.username}</span>}
+                      {event.source_ip && <span className="inline-flex items-center gap-1 font-mono text-[10px] text-vig-info"><Globe className="h-3 w-3" />{event.source_ip}{event.dest_ip ? ` → ${event.dest_ip}` : ''}</span>}
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs font-mono text-slate-400 shrink-0">
-                    {evt.username && (
-                      <span className="flex items-center gap-1 text-emerald-400">
-                        <User className="w-3.5 h-3.5" />
-                        {evt.username}
-                      </span>
-                    )}
-                    {evt.source_ip && (
-                      <span className="flex items-center gap-1 text-cyan-400">
-                        <Globe className="w-3.5 h-3.5" />
-                        {evt.source_ip}
-                        {evt.dest_ip ? ` → ${evt.dest_ip}` : ''}
-                      </span>
-                    )}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(event.tags || []).map((tag) => (
+                        <span key={`${event.id}-${tag}`} className="inline-flex items-center gap-1 rounded-md border border-vig-accent/20 bg-vig-accent/[0.06] px-1.5 py-0.5 font-mono text-[9px] text-vig-accent">
+                          <Tag className="h-2.5 w-2.5" />{tag}
+                        </span>
+                      ))}
+                      {(event.annotation_count || 0) > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-md border border-vig-warning/20 bg-vig-warning/[0.06] px-1.5 py-0.5 font-mono text-[9px] text-vig-warning">
+                          <MessageSquare className="h-2.5 w-2.5" />{event.annotation_count} notes
+                        </span>
+                      )}
+                      <span className="font-mono text-[9px] uppercase tracking-wider text-vig-text-muted">TS {event.timestamp_status}</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button size="sm" variant="secondary" icon={<MessageSquare className="h-3.5 w-3.5" />} onClick={() => openCollaboration(event)}>Triage</Button>
+                      <Button size="sm" variant="ghost" icon={<Code className="h-3.5 w-3.5" />} onClick={() => toggleRaw(event.id)}>
+                        {isExpanded ? 'Hide raw' : 'Raw'}
+                      </Button>
+                    </div>
                   </div>
+
+                  {isExpanded && (
+                    <pre className="mt-3 max-h-80 overflow-auto rounded-lg border border-vig-border bg-vig-bg/80 p-3 font-mono text-[10px] leading-relaxed text-vig-text-secondary whitespace-pre-wrap select-all">
+                      {event.raw_record}
+                    </pre>
+                  )}
                 </div>
-
-                <p className="text-xs text-slate-200 leading-relaxed font-sans mb-3">
-                  {evt.description}
-                </p>
-
-                <div className="flex items-center justify-between pt-2 border-t border-[#1e293b]/60">
-                  <span className="text-[11px] font-mono text-slate-500">
-                    STATUS: {evt.timestamp_status}
-                  </span>
-                  <button
-                    onClick={() => toggleRaw(evt.id)}
-                    className="inline-flex items-center gap-1 text-xs font-mono text-sky-400 hover:text-sky-300 cursor-pointer"
-                  >
-                    <Code className="w-3.5 h-3.5" />
-                    {isExpanded ? 'Hide Raw Record' : 'View Raw Record'}
-                    {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-
-                {isExpanded && (
-                  <div className="mt-3 p-3 rounded bg-[#0a0e1a] border border-[#1e293b] font-mono text-xs text-slate-300 overflow-x-auto whitespace-pre-wrap select-all">
-                    {evt.raw_record}
-                  </div>
-                )}
-              </div>
+              </article>
             );
           })}
 
-          {/* Pagination */}
-          <div className="flex items-center justify-between pt-4 border-t border-[#1e293b] text-xs font-mono text-slate-400">
-            <span>Showing page {page} of {totalPages} (50 events/page)</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-vig-border pt-4 font-mono text-[10px] text-vig-text-muted">
+            <span>Showing page {page} of {totalPages}</span>
             <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                Previous
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-              </Button>
+              <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</Button>
+              <Button size="sm" variant="secondary" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>Next</Button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Uncertain Timestamps Section */}
-      {uncertainEvents.length > 0 && (
-        <div className="pt-6 border-t border-[#1e293b] space-y-4">
-          <div className="p-3 rounded-lg bg-yellow-950/30 border border-yellow-800/40 flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
-            <div>
-              <h4 className="font-semibold text-sm text-yellow-300">
-                Uncertain / Ambiguous Timestamp Telemetry ({uncertainEvents.length} events)
-              </h4>
-              <p className="text-xs text-yellow-400/80 mt-0.5">
-                The following records have missing, ambiguous, or out-of-order time markers. They are separated to prevent timeline corruption.
-              </p>
-            </div>
+      <Modal isOpen={isViewModalOpen} onClose={() => setIsViewModalOpen(false)} title="Save timeline view" description="Store the current filters as a reusable analyst view.">
+        <div className="space-y-4">
+          <Input label="View name" value={viewName} onChange={(event) => setViewName(event.target.value)} placeholder="e.g. High severity authentication failures" autoFocus />
+          <p className="text-xs text-vig-text-muted">Saves search, IP, user, tag, severity, category, and sort filters for this investigation.</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setIsViewModalOpen(false)}>Cancel</Button>
+            <Button icon={<Bookmark className="h-3.5 w-3.5" />} onClick={saveCurrentView}>Save view</Button>
           </div>
+        </div>
+      </Modal>
 
-          <div className="space-y-2">
-            {uncertainEvents.map((evt) => (
-              <div
-                key={evt.id}
-                className="p-3 rounded bg-[#111827] border border-yellow-800/30 font-mono text-xs text-slate-300"
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <Badge variant="ERROR" size="sm" label={evt.timestamp_status} />
-                  <span className="text-slate-500">{evt.source_system}</span>
-                </div>
-                <p className="text-slate-300">{evt.description}</p>
-                <div className="mt-2 p-2 bg-[#0a0e1a] rounded text-[11px] text-slate-400 break-all">
-                  {evt.raw_record}
-                </div>
+      <Drawer
+        isOpen={Boolean(collabEvent)}
+        onClose={closeCollaboration}
+        title="Event triage"
+        description="Tags and notes are analyst metadata; the raw evidence record remains untouched."
+        width="lg"
+      >
+        {collabEvent && (
+          <div className="space-y-5">
+            <div className="rounded-xl border border-vig-border bg-vig-bg/50 p-3.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-[11px] text-vig-accent">{formatDate(collabEvent.normalized_timestamp || collabEvent.original_timestamp)}</span>
+                <Badge variant={collabEvent.severity} size="sm" label={collabEvent.severity} />
+                <Badge variant="DEFAULT" size="sm" label={collabEvent.event_category} />
+                {collabEvent.source_system && <span className="font-mono text-[9px] text-vig-text-muted">{collabEvent.source_system}</span>}
               </div>
-            ))}
+              <p className="mt-2 text-xs leading-relaxed text-vig-text-primary">{collabEvent.description}</p>
+            </div>
+
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="flex items-center gap-2 text-xs font-semibold text-vig-text-primary"><Tag className="h-3.5 w-3.5 text-vig-accent" />Tags</h4>
+                <span className="font-mono text-[9px] uppercase tracking-wider text-vig-text-muted">{collabTags.length} applied</span>
+              </div>
+              {collabLoading ? (
+                <p className="text-xs text-vig-text-muted">Loading collaboration data…</p>
+              ) : collabTags.length === 0 ? (
+                <p className="text-xs text-vig-text-muted">No tags yet. Add one to mark this event for review.</p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {collabTags.map((tag) => (
+                    <span key={tag} className="inline-flex items-center gap-1 rounded-md border border-vig-accent/25 bg-vig-accent/[0.07] px-2 py-1 font-mono text-[10px] text-vig-accent">
+                      {tag}
+                      <button onClick={() => removeCollabTag(tag)} className="rounded p-0.5 text-vig-accent/70 hover:bg-vig-accent/15 hover:text-vig-accent" title={`Remove ${tag}`}><X className="h-2.5 w-2.5" /></button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="flex items-end gap-2">
+                <Input value={newTag} onChange={(event) => setNewTag(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addCollabTag(); } }} placeholder="Add tag (letters, numbers, _ : -)" />
+                <Button icon={<Plus className="h-3.5 w-3.5" />} onClick={addCollabTag} disabled={!newTag.trim()}>Add</Button>
+              </div>
+            </section>
+
+            <section className="space-y-3 border-t border-vig-border pt-4">
+              <div className="flex items-center justify-between">
+                <h4 className="flex items-center gap-2 text-xs font-semibold text-vig-text-primary"><MessageSquare className="h-3.5 w-3.5 text-vig-warning" />Analyst notes</h4>
+                <span className="font-mono text-[9px] uppercase tracking-wider text-vig-text-muted">{annotations.length} note(s)</span>
+              </div>
+              {annotations.length === 0 ? (
+                <p className="text-xs text-vig-text-muted">No notes yet. Record what you verified and why it matters.</p>
+              ) : (
+                <div className="space-y-2">
+                  {annotations.map((annotation) => (
+                    <div key={annotation.id} className="rounded-lg border border-vig-border bg-vig-surface-alt/55 p-3">
+                      {editingAnnotationId === annotation.id ? (
+                        <div className="space-y-2">
+                          <Textarea value={editingAnnotationNote} onChange={(event) => setEditingAnnotationNote(event.target.value)} rows={3} />
+                          <div className="flex justify-end gap-2">
+                            <Button size="sm" variant="secondary" icon={<X className="h-3.5 w-3.5" />} onClick={cancelEditingAnnotation}>Cancel</Button>
+                            <Button size="sm" icon={<Check className="h-3.5 w-3.5" />} onClick={saveEditedAnnotation} disabled={!editingAnnotationNote.trim()}>Save</Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="whitespace-pre-wrap text-xs leading-relaxed text-vig-text-primary">{annotation.note}</p>
+                            <p className="mt-2 font-mono text-[9px] uppercase tracking-wider text-vig-text-muted">{annotation.created_by} · {formatDate(annotation.created_at)}</p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button onClick={() => startEditingAnnotation(annotation)} className="grid h-7 w-7 place-items-center rounded-lg text-vig-text-muted hover:bg-vig-accent/10 hover:text-vig-accent" title="Edit note"><Pencil className="h-3 w-3" /></button>
+                            <button onClick={() => removeCollabAnnotation(annotation.id)} className="grid h-7 w-7 place-items-center rounded-lg text-vig-text-muted hover:bg-vig-danger/10 hover:text-vig-danger" title="Delete note"><Trash2 className="h-3 w-3" /></button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+              <Textarea value={newAnnotation} onChange={(event) => setNewAnnotation(event.target.value)} placeholder="Add an analyst note. Raw evidence is never modified." rows={3} />
+              <div className="flex justify-end">
+                <Button icon={<Plus className="h-3.5 w-3.5" />} onClick={addCollabAnnotation} disabled={!newAnnotation.trim()}>Add note</Button>
+              </div>
+            </section>
           </div>
-        </div>
-      )}
+        )}
+      </Drawer>
     </div>
   );
 };

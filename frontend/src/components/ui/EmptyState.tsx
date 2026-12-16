@@ -9,6 +9,7 @@ interface EmptyStateProps {
   actionLabel?: string;
   onAction?: () => void;
   className?: string;
+  compact?: boolean;
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
@@ -18,21 +19,22 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   actionLabel,
   onAction,
   className = '',
-}) => {
-  return (
-    <div
-      className={`flex flex-col items-center justify-center p-8 text-center rounded-lg border border-dashed border-[#1e293b] bg-[#0d1117]/50 ${className}`}
-    >
-      <div className="p-3 mb-3 rounded-full bg-[#1a2235] text-sky-400">
-        {icon || <ShieldAlert className="w-8 h-8" />}
-      </div>
-      <h4 className="text-base font-semibold text-slate-200">{title}</h4>
-      <p className="max-w-md mt-1 text-sm text-slate-400">{description}</p>
-      {actionLabel && onAction && (
-        <Button onClick={onAction} size="sm" className="mt-4">
-          {actionLabel}
-        </Button>
-      )}
+  compact = false,
+}) => (
+  <div
+    className={`animate-fade flex flex-col items-center justify-center rounded-xl border border-dashed border-vig-border bg-vig-bg/35 text-center ${
+      compact ? 'p-5' : 'p-8'
+    } ${className}`}
+  >
+    <div className={`relative grid place-items-center rounded-xl border border-vig-border bg-vig-surface-alt text-vig-accent ${compact ? 'mb-2 h-10 w-10' : 'mb-3 h-14 w-14'}`}>
+      {icon || <ShieldAlert className={compact ? 'h-5 w-5' : 'h-6 w-6'} strokeWidth={1.6} />}
     </div>
-  );
-};
+    <h4 className="text-sm font-semibold text-vig-text-primary">{title}</h4>
+    <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-vig-text-muted">{description}</p>
+    {actionLabel && onAction && (
+      <Button onClick={onAction} size="sm" className="mt-4">
+        {actionLabel}
+      </Button>
+    )}
+  </div>
+);

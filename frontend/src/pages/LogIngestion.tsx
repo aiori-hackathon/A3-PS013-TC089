@@ -1,13 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
-  Upload,
-  Plus,
-  FileCode,
-  CheckCircle2,
-  HardDrive,
-  X,
   ArrowRight,
+  CheckCircle2,
+  Database,
+  FileCode,
+  FolderPlus,
+  HardDrive,
+  Hash,
+  Plus,
+  ShieldCheck,
+  Upload,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { investigationsApi, evidenceApi } from '../services/api';
@@ -18,6 +22,9 @@ import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
 import { Badge } from '../components/ui/Badge';
 import { HashDisplay } from '../components/ui/HashDisplay';
+import { PageHeader } from '../components/ui/PageHeader';
+import { Notice } from '../components/ui/Notice';
+import { Stat } from '../components/ui/Stat';
 import { SOURCE_CATEGORIES, INVESTIGATION_CATEGORIES } from '../utils/constants';
 import { formatBytes } from '../utils/formatters';
 
@@ -44,7 +51,6 @@ export const LogIngestion: React.FC = () => {
   const [newInvName, setNewInvName] = useState('');
   const [newInvCategory, setNewInvCategory] = useState<string>(INVESTIGATION_CATEGORIES[0]);
 
-  // Queue of files to upload
   const [queuedFiles, setQueuedFiles] = useState<QueuedFile[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -273,279 +279,223 @@ export const LogIngestion: React.FC = () => {
   };
 
   const completedCount = queuedFiles.filter((f) => f.status === 'completed').length;
+  const pendingCount = queuedFiles.filter((f) => f.status !== 'completed').length;
+  const queuedBytes = queuedFiles.reduce((sum, item) => sum + item.file.size, 0);
+  const selectedInvestigation = investigations.find((item) => item.id === selectedInvId);
+  const step1Active = true;
+  const step2Active = queuedFiles.length > 0;
+  const step3Active = queuedFiles.length > 0;
+  const step4Active = completedCount > 0;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#1e293b]">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-100 flex items-center gap-2">
-            <Upload className="w-5 h-5 text-sky-400" />
-            FORENSIC LOG INGESTION ENGINE
-          </h1>
-          <p className="text-xs text-slate-400 mt-0.5 font-mono">
-            AUTOMATIC HASH BASELINING, NORMALIZATION, AND TIME-SERIES PARSING
-          </p>
-        </div>
+    <div className="stagger flex-1 space-y-6">
+      <PageHeader
+        eyebrow="Collection / Evidence intake"
+        title="Intake"
+        description="Seal raw log artifacts with a SHA-256 baseline, normalize their time series, and bind every parsed event to a case."
+        actions={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => navigate('/evidence')}>Evidence repository</Button>
+            <Button variant="outline" size="sm" icon={<ArrowRight className="h-3.5 w-3.5" />} onClick={() => navigate(`/timeline${selectedInvId ? `?investigation_id=${selectedInvId}` : ''}`)}>Open timeline</Button>
+          </>
+        }
+        meta={
+          <>
+            <Badge variant="MATCH" size="sm" label="SHA-256 sealed" dot />
+            <span className="font-mono text-[10px] text-vig-text-muted">Original artifacts are never altered</span>
+          </>
+        }
+      />
+
+      {searchParams.get('from') === 'timeline' && (
+        <Notice tone="info" title="Timeline import uses the evidence custody path">
+          The file is hashed, baselined, parsed, and normalized like any other evidence artifact. Exported tag and annotation columns are preserved in the parsed record, but collaboration tags and notes are not reattached automatically.
+        </Notice>
+      )}
+
+      <div className="step-rail">
+        <div className={`step-rail-item ${step1Active ? 'is-active' : ''}`}><span>01</span><div><strong>Target case</strong><small>Choose custody destination</small></div></div>
+        <div className="step-rail-connector"></div>
+        <div className={`step-rail-item ${step2Active ? 'is-active' : ''}`}><span>02</span><div><strong>Queue artifacts</strong><small>Drop raw log files</small></div></div>
+        <div className="step-rail-connector"></div>
+        <div className={`step-rail-item ${step3Active ? 'is-active' : ''}`}><span>03</span><div><strong>Describe source</strong><small>Timezone and clock context</small></div></div>
+        <div className="step-rail-connector"></div>
+        <div className={`step-rail-item ${step4Active ? 'is-active' : ''}`}><span>04</span><div><strong>Seal & parse</strong><small>Hash, normalize, detect</small></div></div>
       </div>
 
-      {/* Step 1: Target Investigation Context */}
-      <Card>
-        <CardHeader
-          title="Step 1: Select Target Investigation Case"
-          subtitle="All baseline hashes and normalized events will be bound to this case"
-        />
-
-        {!isCreatingNewInv ? (
-          <div className="flex flex-col sm:flex-row items-end gap-4">
-            <div className="flex-1">
-              <Select
-                label="Target Case"
-                value={selectedInvId}
-                onChange={(e) => setSelectedInvId(e.target.value)}
-              >
-                {investigations.map((inv) => (
-                  <option key={inv.id} value={inv.id}>
-                    [{inv.category.toUpperCase()}] {inv.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <Button
-              type="button"
-              variant="secondary"
-              icon={<Plus className="w-4 h-4" />}
-              onClick={() => setIsCreatingNewInv(true)}
-            >
-              Create New Case Inline
-            </Button>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,0.55fr)]">
+        <Card hover={false}>
+          <CardHeader title="01 / Target investigation" subtitle="Baselines and normalized events are bound to this case." eyebrow="Custody destination" />
+          <div className="p-4 pt-3">
+            {!isCreatingNewInv ? (
+              <div className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                  <Select label="Target case" value={selectedInvId} onChange={(e) => setSelectedInvId(e.target.value)}>
+                    {investigations.map((inv) => (
+                      <option key={inv.id} value={inv.id}>[{inv.category.toUpperCase()}] {inv.name}</option>
+                    ))}
+                  </Select>
+                  <Button type="button" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setIsCreatingNewInv(true)}>Create case</Button>
+                </div>
+                {selectedInvestigation && (
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-vig-border bg-vig-bg/45 px-3 py-2.5">
+                    <Badge variant={selectedInvestigation.status} size="sm" label={selectedInvestigation.status} dot />
+                    <span className="font-mono text-[10px] text-vig-text-muted">{selectedInvestigation.event_count ?? 0} events</span>
+                    <span className="h-1 w-1 rounded-full bg-vig-border-strong" />
+                    <span className="min-w-0 truncate font-mono text-[10px] text-vig-text-muted">{selectedInvestigation.id}</span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3 rounded-xl border border-vig-border bg-vig-bg/45 p-3.5">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="mono-label text-vig-accent">Initialize new case inline</span>
+                  <Button variant="ghost" size="sm" onClick={() => setIsCreatingNewInv(false)}>Use existing</Button>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Input label="Investigation name" placeholder="e.g. INC-2026-PCAP-DEEPDIVE" value={newInvName} onChange={(e) => setNewInvName(e.target.value)} />
+                  <Select label="Threat category" value={newInvCategory} onChange={(e) => setNewInvCategory(e.target.value)} options={INVESTIGATION_CATEGORIES.map((c) => ({ value: c, label: c }))} />
+                </div>
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="space-y-3 bg-[#0d1117] p-4 rounded-md border border-[#1e293b]">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-sky-400 uppercase font-semibold">
-                Initialize New Case Inline
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsCreatingNewInv(false)}
-              >
-                Cancel / Use Existing
-              </Button>
+        </Card>
+
+        <Card hover={false}>
+          <CardHeader title="Intake summary" eyebrow="Before sealing" />
+          <div className="space-y-2.5 p-4 pt-3">
+            <div className="flex items-center justify-between border-b border-vig-border pb-2 font-mono text-[10px]">
+              <span className="text-vig-text-muted">Queued artifacts</span>
+              <span className="text-vig-text-primary">{queuedFiles.length}</span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input
-                label="Investigation Name"
-                placeholder="e.g. INC-2026-PCAP-DEEPDIVE"
-                value={newInvName}
-                onChange={(e) => setNewInvName(e.target.value)}
-              />
-              <Select
-                label="Threat Category"
-                value={newInvCategory}
-                onChange={(e) => setNewInvCategory(e.target.value)}
-                options={INVESTIGATION_CATEGORIES.map((c) => ({ value: c, label: c }))}
-              />
+            <div className="flex items-center justify-between border-b border-vig-border pb-2 font-mono text-[10px]">
+              <span className="text-vig-text-muted">Pending</span>
+              <span className="text-vig-warning">{pendingCount}</span>
+            </div>
+            <div className="flex items-center justify-between border-b border-vig-border pb-2 font-mono text-[10px]">
+              <span className="text-vig-text-muted">Sealed</span>
+              <span className="text-vig-success">{completedCount}</span>
+            </div>
+            <div className="flex items-center justify-between font-mono text-[10px]">
+              <span className="text-vig-text-muted">Source volume</span>
+              <span className="text-vig-text-primary">{formatBytes(queuedBytes)}</span>
+            </div>
+            <div className="flex gap-2.5 rounded-lg border border-vig-success/20 bg-vig-success/[0.05] p-3">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-vig-success" />
+              <p className="text-[11px] leading-relaxed text-vig-text-secondary">Files are hashed on receipt. The original bitstream is preserved; parsing only creates derived records.</p>
             </div>
           </div>
-        )}
-      </Card>
+        </Card>
+      </div>
 
-      {/* Step 2: Drag & Drop Dropzone */}
-      <Card>
-        <CardHeader
-          title="Step 2: Upload Log Artifacts"
-          subtitle="Supported formats: Syslog/auth.log, Apache, CEF, LEEF, logfmt/key-value, CSV, and JSON/NDJSON"
-        />
-
+      <Card hover={false}>
+        <CardHeader title="02 / Queue log artifacts" subtitle="JSON/NDJSON, Syslog (RFC 3164/5424), CEF/LEEF, Windows Event Logs, CLF, ELF/W3C, CSV/TSV, logfmt, and GELF." eyebrow="Raw evidence" />
         <div
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className={`border-2 border-dashed rounded-lg p-8 text-center transition-all cursor-pointer flex flex-col items-center justify-center min-h-[180px] ${
+          className={`group relative grid min-h-[190px] cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed px-5 py-8 text-center transition-all ${
             isDragging
-              ? 'border-sky-400 bg-sky-950/20'
-              : 'border-[#1e293b] hover:border-slate-600 bg-[#0d1117]/50'
+              ? 'border-vig-accent bg-vig-accent/[0.07]'
+              : 'border-vig-border-strong bg-vig-bg/35 hover:border-vig-accent/45 hover:bg-vig-accent/[0.025]'
           }`}
         >
-          <input
-            type="file"
-            ref={fileInputRef}
-            multiple
-            className="hidden"
-            onChange={handleFileSelect}
-          />
-          <div className="p-3 rounded-full bg-[#1a2235] text-sky-400 mb-3">
-            <Upload className="w-8 h-8" />
+          <input type="file" ref={fileInputRef} multiple className="hidden" onChange={handleFileSelect} />
+          <div className="relative flex max-w-xl flex-col items-center">
+            <div className={`mb-3 grid h-12 w-12 place-items-center rounded-xl border transition-colors ${isDragging ? 'border-vig-accent/40 bg-vig-accent/10 text-vig-accent' : 'border-vig-border bg-vig-surface-alt text-vig-text-secondary group-hover:text-vig-accent'}`}>
+              <Upload className="h-5 w-5" />
+            </div>
+            <h4 className="text-sm font-semibold text-vig-text-primary">Drop forensic log files here</h4>
+            <p className="mt-1 text-xs leading-relaxed text-vig-text-muted">or click to browse local storage. Multiple files are accepted and queued for individual source context.</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+              <span className="chip">JSON</span>
+              <span className="chip">SYSLOG</span>
+              <span className="chip">CEF / LEEF</span>
+              <span className="chip">WINDOWS EVENTS</span>
+              <span className="chip">CLF</span>
+              <span className="chip">ELF / W3C</span>
+              <span className="chip">CSV / TSV</span>
+              <span className="chip">LOGFMT</span>
+              <span className="chip">GELF</span>
+            </div>
           </div>
-          <h4 className="text-base font-semibold text-slate-200">
-            Drag and drop forensic log files here, or click to browse
-          </h4>
-          <p className="text-xs text-slate-400 font-mono mt-1 max-w-md">
-            Files will be sealed with a SHA-256 cryptographic baseline hash immediately upon ingestion.
-          </p>
         </div>
       </Card>
 
-      {/* Queued Files Details */}
       {queuedFiles.length > 0 && (
-        <Card className="space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#1e293b]">
-            <h3 className="text-sm font-bold font-mono text-slate-200 uppercase flex items-center gap-2">
-              <FileCode className="w-4 h-4 text-sky-400" />
-              Ingestion Queue ({queuedFiles.length} files)
-            </h3>
-            <div className="flex items-center gap-3">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setQueuedFiles([])}
-                disabled={isUploading}
-              >
-                Clear Queue
-              </Button>
-              <Button
-                variant="primary"
-                loading={isUploading}
-                disabled={isUploading || queuedFiles.every((f) => f.status === 'completed')}
-                icon={<Upload className="w-4 h-4" />}
-                onClick={handleUploadAll}
-              >
-                Ingest & Seal Queue ({queuedFiles.filter((f) => f.status !== 'completed').length})
-              </Button>
+        <Card className="p-0" hover={false}>
+          <div className="flex flex-col gap-3 border-b border-vig-border p-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <div className="mono-label">03 / Ingestion queue</div>
+              <h2 className="mt-1 flex items-center gap-2 text-sm font-semibold text-vig-text-primary"><FileCode className="h-4 w-4 text-vig-accent" />{queuedFiles.length} artifact{queuedFiles.length === 1 ? '' : 's'} staged</h2>
+              <p className="mt-1 text-[11px] text-vig-text-muted">Set source context per artifact before sealing.</p>
+            </div>
+            <div className="action-row">
+              <Button variant="ghost" size="sm" onClick={() => setQueuedFiles([])} disabled={isUploading}>Clear queue</Button>
+              <Button loading={isUploading} disabled={isUploading || pendingCount === 0} icon={<ShieldCheck className="h-3.5 w-3.5" />} onClick={handleUploadAll}>Seal {pendingCount} artifact{pendingCount === 1 ? '' : 's'}</Button>
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div className="divide-y divide-vig-border">
             {queuedFiles.map((item, idx) => (
-              <div
-                key={idx}
-                className="p-4 rounded-lg bg-[#0d1117] border border-[#1e293b] space-y-3"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <HardDrive className="w-4 h-4 text-sky-400 shrink-0" />
-                    <span className="font-semibold text-sm text-slate-200 truncate max-w-sm">
-                      {item.file.name}
-                    </span>
-                    <span className="text-xs font-mono text-slate-400">
-                      ({formatBytes(item.file.size)})
-                    </span>
+              <div key={idx} className="space-y-3 p-4">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-vig-border bg-vig-surface-alt text-vig-info"><HardDrive className="h-3.5 w-3.5" /></span>
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-medium text-vig-text-primary">{item.file.name}</div>
+                      <div className="mt-0.5 font-mono text-[9px] uppercase tracking-wider text-vig-text-muted">{formatBytes(item.file.size)} · {item.file.type || 'log artifact'}</div>
+                    </div>
                   </div>
-
-                  <div className="flex items-center gap-2">
-                    {item.status === 'completed' && (
-                      <Badge variant="MATCH" size="sm" label="INGESTED & SEALED" />
-                    )}
-                    {item.status === 'uploading' && (
-                      <Badge variant="INFO" size="sm" label="PARSING & HASHING..." />
-                    )}
-                    {item.status === 'error' && (
-                      <Badge variant="MISMATCH" size="sm" label="FAILED" />
-                    )}
-                    {item.status === 'idle' && (
-                      <button
-                        onClick={() => removeQueuedFile(idx)}
-                        className="text-slate-500 hover:text-slate-300 transition-colors p-1"
-                        title="Remove from queue"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {item.status === 'completed' && <Badge variant="MATCH" size="sm" label="Sealed & parsed" dot />}
+                    {item.status === 'uploading' && <Badge variant="INFO" size="sm" label="Hashing / parsing" dot />}
+                    {item.status === 'error' && <Badge variant="MISMATCH" size="sm" label="Failed" dot />}
+                    {item.status === 'idle' && <Badge variant="PENDING" size="sm" label="Staged" dot />}
+                    {(item.status === 'idle' || item.status === 'error') && (
+                      <button onClick={() => removeQueuedFile(idx)} className="grid h-7 w-7 place-items-center rounded-lg text-vig-text-muted transition-colors hover:bg-vig-danger/10 hover:text-vig-danger" title="Remove from queue"><X className="h-3.5 w-3.5" /></button>
                     )}
                   </div>
                 </div>
 
-                {/* Progress bar */}
                 {item.status === 'uploading' && (
-                  <div className="space-y-1">
-                    <div className="w-full bg-[#1e293b] rounded-full h-1.5 overflow-hidden">
-                      <div
-                        className="bg-sky-500 h-1.5 rounded-full transition-all duration-300"
-                        style={{ width: `${item.progress}%` }}
-                      />
+                  <div className="space-y-1.5">
+                    <div className="h-1 overflow-hidden rounded-full bg-vig-surface-alt">
+                      <div className="h-full rounded-full bg-vig-accent transition-all duration-300" style={{ width: `${item.progress}%` }} />
                     </div>
-                    {item.result && (
-                      <p className="text-[11px] font-mono text-slate-500">
-                        Processing {item.result.records_processed.toLocaleString()} records...
-                      </p>
-                    )}
+                    <p className="font-mono text-[9px] text-vig-text-muted">
+                      {item.result ? `Processing ${item.result.records_processed.toLocaleString()} records…` : 'Streaming artifact to custody storage…'}
+                    </p>
                   </div>
                 )}
 
                 {item.status === 'error' && item.errorMessage && (
-                  <div className="rounded border border-red-900/50 bg-red-950/20 p-2 text-xs font-mono text-red-300 break-words">
-                    {item.errorMessage}
-                  </div>
+                  <div className="rounded-lg border border-vig-danger/25 bg-vig-danger/[0.06] p-2.5 font-mono text-[10px] text-vig-danger break-words">{item.errorMessage}</div>
                 )}
 
                 {item.status === 'idle' && item.file.size > 25 * 1024 * 1024 && (
-                  <div className="rounded border border-amber-900/50 bg-amber-950/20 p-2 text-xs font-mono text-amber-300">
-                    Large artifact: the file is streamed to disk and parsed in the background. Processing may take several minutes; this page will poll for progress.
-                  </div>
+                  <Notice tone="warning" title="Large artifact">
+                    The file is streamed to disk and parsed in the background. Processing may take several minutes; this queue will poll for progress.
+                  </Notice>
                 )}
 
-                {/* File Metadata Form if not yet completed */}
                 {item.status !== 'completed' ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-1">
-                    <Input
-                      label="Source System / Host"
-                      placeholder="e.g. DC-01, AWS-S3-PROD"
-                      value={item.sourceSystem}
-                      disabled={isUploading}
-                      onChange={(e) => updateQueuedFile(idx, { sourceSystem: e.target.value })}
-                    />
-                    <Select
-                      label="Telemetry Category"
-                      value={item.sourceCategory}
-                      disabled={isUploading}
-                      onChange={(e) => updateQueuedFile(idx, { sourceCategory: e.target.value })}
-                      options={SOURCE_CATEGORIES.map((c) => ({ value: c, label: c }))}
-                    />
-                    <Input
-                      label="Timezone Hint"
-                      placeholder="UTC or America/New_York"
-                      value={item.timezoneHint}
-                      disabled={isUploading}
-                      onChange={(e) => updateQueuedFile(idx, { timezoneHint: e.target.value })}
-                    />
-                    <Input
-                      label="Reference Year"
-                      placeholder="e.g. 2018 for syslog"
-                      value={item.referenceYear}
-                      disabled={isUploading}
-                      onChange={(e) => updateQueuedFile(idx, { referenceYear: e.target.value })}
-                    />
-                    <Input
-                      label="Clock Skew (sec)"
-                      placeholder="-300 if 5 min ahead"
-                      value={item.clockSkewSeconds}
-                      disabled={isUploading}
-                      onChange={(e) => updateQueuedFile(idx, { clockSkewSeconds: e.target.value })}
-                    />
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-5">
+                    <Input label="Source system / host" placeholder="e.g. DC-01, AWS-S3-PROD" value={item.sourceSystem} disabled={isUploading} onChange={(e) => updateQueuedFile(idx, { sourceSystem: e.target.value })} />
+                    <Select label="Telemetry category" value={item.sourceCategory} disabled={isUploading} onChange={(e) => updateQueuedFile(idx, { sourceCategory: e.target.value })} options={SOURCE_CATEGORIES.map((c) => ({ value: c, label: c }))} />
+                    <Input label="Timezone hint" placeholder="UTC or America/New_York" value={item.timezoneHint} disabled={isUploading} onChange={(e) => updateQueuedFile(idx, { timezoneHint: e.target.value })} />
+                    <Input label="Reference year" placeholder="e.g. 2018 for syslog" value={item.referenceYear} disabled={isUploading} onChange={(e) => updateQueuedFile(idx, { referenceYear: e.target.value })} />
+                    <Input label="Clock skew (sec)" placeholder="-300 if 5 min ahead" value={item.clockSkewSeconds} disabled={isUploading} onChange={(e) => updateQueuedFile(idx, { clockSkewSeconds: e.target.value })} />
                   </div>
                 ) : (
-                  // Completed result summary
-                  <div className="bg-[#111827] p-3 rounded border border-[#1e293b] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono">
-                    <div className="flex items-center gap-2">
-                      <span className="text-slate-500 uppercase text-[11px]">Computed SHA-256:</span>
+                  <div className="flex flex-col gap-3 rounded-lg border border-vig-border bg-vig-bg/45 p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className="mono-label">SHA-256</span>
                       <HashDisplay hash={item.result?.sha256 || ''} truncate />
+                      {!!item.result?.clock_skew_seconds && <span className="font-mono text-[9px] text-vig-text-muted">skew {item.result.clock_skew_seconds}s</span>}
                     </div>
-                    <div className="flex items-center gap-3 text-slate-400">
-                      <span>Status: {item.result ? 'COMPLETED' : 'PARSED'}</span>
-                      {!!item.result?.clock_skew_seconds && (
-                        <span>Skew: {item.result.clock_skew_seconds}s</span>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => navigate(`/timeline?investigation_id=${selectedInvId}`)}
-                        icon={<ArrowRight className="w-3.5 h-3.5 text-sky-400" />}
-                      >
-                        Inspect Timeline
-                      </Button>
-                    </div>
+                    <Button size="sm" variant="ghost" onClick={() => navigate(`/timeline?investigation_id=${selectedInvId}`)} icon={<ArrowRight className="h-3.5 w-3.5 text-vig-accent" />}>Inspect timeline</Button>
                   </div>
                 )}
               </div>
@@ -553,22 +503,19 @@ export const LogIngestion: React.FC = () => {
           </div>
 
           {completedCount > 0 && (
-            <div className="pt-3 border-t border-[#1e293b] flex items-center justify-between">
-              <span className="text-xs font-mono text-emerald-400 flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" />
-                {completedCount} artifacts successfully parsed and cryptographically hashed.
-              </span>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => navigate(`/investigations/${selectedInvId}`)}
-              >
-                Go to Investigation Detail
-              </Button>
+            <div className="flex flex-col gap-3 border-t border-vig-border bg-vig-success/[0.035] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <span className="flex items-center gap-2 font-mono text-[10px] text-vig-success"><CheckCircle2 className="h-3.5 w-3.5" />{completedCount} artifact{completedCount === 1 ? '' : 's'} sealed, parsed, and bound to the case.</span>
+              <Button variant="secondary" size="sm" icon={<Database className="h-3.5 w-3.5" />} onClick={() => navigate(`/investigations/${selectedInvId}`)}>Open case file</Button>
             </div>
           )}
         </Card>
       )}
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Stat label="Baseline" value="SHA-256" icon={<Hash className="h-4 w-4" />} tone="accent" detail="Computed before parsing" />
+        <Stat label="Time normalization" value="TZ aware" icon={<FolderPlus className="h-4 w-4" />} tone="info" detail="Year and skew hints supported" />
+        <Stat label="Custody" value="Preserved" icon={<ShieldCheck className="h-4 w-4" />} tone="success" detail="Originals never modified" />
+      </div>
     </div>
   );
 };

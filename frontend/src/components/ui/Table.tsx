@@ -6,10 +6,12 @@ interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> {
 }
 
 export const Table: React.FC<TableProps> = ({ children, className = '', ...props }) => (
-  <div className="w-full overflow-x-auto rounded-md border border-[#1e293b]">
-    <table className={`w-full text-left text-sm border-collapse ${className}`} {...props}>
-      {children}
-    </table>
+  <div className="w-full overflow-hidden rounded-xl border border-vig-border bg-vig-surface/55">
+    <div className="overflow-x-auto">
+      <table className={`w-full min-w-full border-collapse text-left text-xs ${className}`} {...props}>
+        {children}
+      </table>
+    </div>
   </div>
 );
 
@@ -18,7 +20,7 @@ export const TableHeader: React.FC<React.HTMLAttributes<HTMLTableSectionElement>
   className = '',
   ...props
 }) => (
-  <thead className={`bg-[#0d1117] text-slate-400 text-xs uppercase tracking-wider ${className}`} {...props}>
+  <thead className={`border-b border-vig-border bg-vig-bg/70 text-vig-text-muted ${className}`} {...props}>
     {children}
   </thead>
 );
@@ -28,7 +30,7 @@ export const TableBody: React.FC<React.HTMLAttributes<HTMLTableSectionElement>> 
   className = '',
   ...props
 }) => (
-  <tbody className={`divide-y divide-[#1e293b] bg-[#111827] ${className}`} {...props}>
+  <tbody className={`divide-y divide-vig-border/80 ${className}`} {...props}>
     {children}
   </tbody>
 );
@@ -39,7 +41,7 @@ export const TableRow: React.FC<React.HTMLAttributes<HTMLTableRowElement>> = ({
   ...props
 }) => (
   <tr
-    className={`border-b border-[#1e293b] transition-colors hover:bg-[#1a2235] text-slate-300 ${className}`}
+    className={`group border-b border-vig-border/60 transition-colors last:border-0 hover:bg-vig-accent/[0.045] ${className}`}
     {...props}
   >
     {children}
@@ -51,7 +53,7 @@ export const TableHead: React.FC<React.ThHTMLAttributes<HTMLTableCellElement>> =
   className = '',
   ...props
 }) => (
-  <th className={`px-4 py-3 font-semibold text-slate-300 ${className}`} {...props}>
+  <th className={`whitespace-nowrap px-3.5 py-3 font-mono text-[9px] font-medium uppercase tracking-[0.1em] ${className}`} {...props}>
     {children}
   </th>
 );
@@ -61,7 +63,7 @@ export const TableCell: React.FC<React.TdHTMLAttributes<HTMLTableCellElement>> =
   className = '',
   ...props
 }) => (
-  <td className={`px-4 py-3 text-slate-300 align-middle ${className}`} {...props}>
+  <td className={`px-3.5 py-3 align-middle text-vig-text-secondary ${className}`} {...props}>
     {children}
   </td>
 );

@@ -32,22 +32,24 @@ export const TriageComparisonChart: React.FC<TriageComparisonProps> = ({
           data={data}
           margin={{ top: 20, right: 30, left: 10, bottom: 5 }}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+          <CartesianGrid strokeDasharray="2 6" stroke="#232833" vertical={false} />
           <XAxis
             dataKey="metric"
-            stroke="#64748b"
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
+            stroke="#6c7585"
+            tick={{ fontSize: 12, fill: '#a2aab8' }}
           />
           <YAxis
-            stroke="#64748b"
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
+            stroke="#6c7585"
+            width={56}
+            tickMargin={6}
+            tick={{ fontSize: 12, fill: '#a2aab8' }}
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: '#111827',
-              borderColor: '#1e293b',
-              borderRadius: '0.375rem',
-              color: '#f8fafc',
+              backgroundColor: '#0d0f13',
+              borderColor: '#232833',
+              borderRadius: '10px',
+              color: '#f4f6f9',
               fontSize: '12px',
               fontFamily: 'monospace',
             }}
@@ -56,11 +58,11 @@ export const TriageComparisonChart: React.FC<TriageComparisonProps> = ({
             verticalAlign="top"
             height={36}
             formatter={(value: string) => (
-              <span className="text-xs font-mono text-slate-300">{value}</span>
+              <span className="text-xs font-mono text-vig-text-secondary">{value}</span>
             )}
           />
-          <Bar dataKey="Manual" fill="#64748b" radius={[4, 4, 0, 0]} />
-          <Bar dataKey="Vigilance" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="Manual" fill="#343c4b" radius={[4, 4, 0, 0]} animationDuration={700} />
+          <Bar dataKey="Vigilance" fill="#c8fa6b" radius={[4, 4, 0, 0]} animationDuration={800} />
         </BarChart>
       </ResponsiveContainer>
     </div>

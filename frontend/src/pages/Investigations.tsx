@@ -1,15 +1,17 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  FolderOpen,
-  Plus,
-  Trash2,
-  PlayCircle,
+  Archive,
+  ArchiveRestore,
+  ArrowRight,
   Clock,
   Database,
-  ArrowRight,
-  ShieldCheck,
+  FolderOpen,
+  PlayCircle,
+  Plus,
   Search,
+  ShieldCheck,
+  Trash2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { investigationsApi, demoApi } from '../services/api';
@@ -20,8 +22,11 @@ import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
-import { LoadingSpinner } from '../components/ui/LoadingSpinner';
+import { Textarea } from '../components/ui/Textarea';
+import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
+import { PageHeader } from '../components/ui/PageHeader';
+import { Notice } from '../components/ui/Notice';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table';
 import { INVESTIGATION_CATEGORIES } from '../utils/constants';
 import { formatDate } from '../utils/formatters';
@@ -33,27 +38,22 @@ export const Investigations: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState('ALL');
   const [filterStatus, setFilterStatus] = useState('ALL');
-
-  // Modal & Form State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<string>(INVESTIGATION_CATEGORIES[0]);
   const [submitting, setSubmitting] = useState(false);
-
-  // Delete confirmation
   const [deleteTarget, setDeleteTarget] = useState<Investigation | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-
-  // Demo scenarios
+  const [archivingId, setArchivingId] = useState<string | null>(null);
   const [demoScenarios, setDemoScenarios] = useState<DemoScenario[]>([]);
   const [loadingScenario, setLoadingScenario] = useState<string | null>(null);
 
   const fetchInvestigations = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await investigationsApi.list();
-      setInvestigations(Array.isArray(res.data) ? res.data : []);
+      const response = await investigationsApi.list();
+      setInvestigations(Array.isArray(response.data) ? response.data : []);
     } catch {
       toast.error('Failed to load investigations');
       setInvestigations([]);
@@ -68,10 +68,8 @@ export const Investigations: React.FC = () => {
 
   const fetchDemoScenarios = useCallback(async () => {
     try {
-      const res = await demoApi.getScenarios();
-      if (Array.isArray(res.data)) {
-        setDemoScenarios(res.data);
-      }
+      const response = await demoApi.getScenarios();
+      if (Array.isArray(response.data)) setDemoScenarios(response.data);
     } catch {
       setDemoScenarios([]);
     }
@@ -82,16 +80,15 @@ export const Investigations: React.FC = () => {
     fetchDemoScenarios();
   }, [fetchInvestigations, fetchDemoScenarios]);
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleCreate = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (!name.trim()) {
       toast.error('Name is required');
       return;
     }
-
     try {
       setSubmitting(true);
-      const res = await investigationsApi.create({
+      const response = await investigationsApi.create({
         name: name.trim(),
         description: description.trim() || undefined,
         category,
@@ -102,9 +99,7 @@ export const Investigations: React.FC = () => {
       setDescription('');
       fetchInvestigations();
       notifyInvestigationsChanged();
-      if (res.data?.id) {
-        navigate(`/investigations/${res.data.id}`);
-      }
+      if (response.data?.id) navigate(`/investigations/${response.data.id}`);
     } catch {
       toast.error('Failed to create investigation case');
     } finally {
@@ -113,35 +108,56 @@ export const Investigations: React.FC = () => {
   };
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || isDeleting) return;
     try {
       setIsDeleting(true);
       await investigationsApi.delete(deleteTarget.id);
-      toast.success('Investigation deleted');
+      setInvestigations((current) => current.filter((item) => item.id !== deleteTarget.id));
       setDeleteTarget(null);
+      toast.success('Investigation and stored artifacts deleted');
+      fetchInvestigations();
+      notifyInvestigationsChanged();
+    } catch (error) {
+      const detail =
+        (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
+        'Failed to delete investigation';
+      toast.error(detail);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleToggleArchive = async (investigation: Investigation) => {
+    try {
+      setArchivingId(investigation.id);
+      if (investigation.status === 'ARCHIVED') {
+        await investigationsApi.update(investigation.id, { status: 'ACTIVE' });
+        toast.success('Investigation restored to active queue');
+      } else {
+        await investigationsApi.archive(investigation.id);
+        toast.success('Investigation archived');
+      }
       fetchInvestigations();
       notifyInvestigationsChanged();
     } catch {
-      toast.error('Failed to delete investigation');
+      toast.error(investigation.status === 'ARCHIVED' ? 'Failed to restore investigation' : 'Failed to archive investigation');
     } finally {
-      setIsDeleting(false);
+      setArchivingId(null);
     }
   };
 
   const handleLoadDemo = async (scenarioName: string) => {
     try {
       setLoadingScenario(scenarioName);
-      const res = await demoApi.loadScenario(scenarioName);
+      const response = await demoApi.loadScenario(scenarioName);
       toast.success(
-        res.data?.status
-          ? `Demo scenario loaded: ${res.data.total_events} events, ${res.data.total_alerts} alerts`
+        response.data?.status
+          ? `Demo scenario loaded: ${response.data.total_events} events, ${response.data.total_alerts} alerts`
           : 'Demo scenario loaded successfully'
       );
       fetchInvestigations();
       notifyInvestigationsChanged();
-      if (res.data?.investigation_id) {
-        navigate(`/investigations/${res.data.investigation_id}`);
-      }
+      if (response.data?.investigation_id) navigate(`/investigations/${response.data.investigation_id}`);
     } catch {
       toast.error('Failed to load demo scenario');
     } finally {
@@ -149,165 +165,151 @@ export const Investigations: React.FC = () => {
     }
   };
 
-  const filteredInvestigations = investigations.filter((inv) => {
+  const filteredInvestigations = investigations.filter((investigation) => {
+    const query = searchTerm.toLowerCase();
     const matchesSearch =
-      inv.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (inv.description && inv.description.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesCategory =
-      filterCategory === 'ALL' || inv.category.toUpperCase() === filterCategory.toUpperCase();
-    const matchesStatus =
-      filterStatus === 'ALL' || inv.status.toUpperCase() === filterStatus.toUpperCase();
+      investigation.name.toLowerCase().includes(query) ||
+      (investigation.description || '').toLowerCase().includes(query);
+    const matchesCategory = filterCategory === 'ALL' || investigation.category.toUpperCase() === filterCategory.toUpperCase();
+    const matchesStatus = filterStatus === 'ALL' || investigation.status.toUpperCase() === filterStatus.toUpperCase();
     return matchesSearch && matchesCategory && matchesStatus;
   });
 
-  return (
-    <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#1e293b]">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-100 flex items-center gap-2">
-            <FolderOpen className="w-5 h-5 text-sky-400" />
-            INVESTIGATION CASE MANAGEMENT
-          </h1>
-          <p className="text-xs text-slate-400 mt-0.5 font-mono">
-            ORGANIZED FORENSIC INCIDENTS, EVIDENCE STACKS, AND AUDIT TRAILS
-          </p>
-        </div>
-        <Button
-          variant="primary"
-          icon={<Plus className="w-4 h-4" />}
-          onClick={() => setIsModalOpen(true)}
-        >
-          New Investigation
-        </Button>
-      </div>
+  const summary = useMemo(() => {
+    const active = investigations.filter((item) => item.status === 'ACTIVE').length;
+    const archived = investigations.filter((item) => item.status === 'ARCHIVED').length;
+    const evidence = investigations.reduce((sum, item) => sum + (item.evidence_count ?? 0), 0);
+    const events = investigations.reduce((sum, item) => sum + (item.event_count ?? 0), 0);
+    return { active, archived, evidence, events };
+  }, [investigations]);
 
-      {/* Filters Toolbar */}
-      <Card className="py-3 px-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
-          <div className="md:col-span-2">
-            <Input
-              icon={<Search className="w-4 h-4" />}
-              placeholder="Search case name, keywords, or incident notes..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div>
-            <Select
-              value={filterCategory}
-              onChange={(e) => setFilterCategory(e.target.value)}
-            >
-              <option value="ALL">All Threat Categories</option>
-              {INVESTIGATION_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="ARCHIVED">ARCHIVED</option>
-              <option value="CLOSED">CLOSED</option>
-            </Select>
-          </div>
+  const filtersActive = searchTerm !== '' || filterCategory !== 'ALL' || filterStatus !== 'ALL';
+  const clearFilters = () => {
+    setSearchTerm('');
+    setFilterCategory('ALL');
+    setFilterStatus('ALL');
+  };
+
+  return (
+    <div className="stagger flex-1 space-y-6">
+      <PageHeader
+        eyebrow="Workspace / Case registry"
+        title="Cases"
+        description="Organize forensic incidents, evidence stacks, and audit trails into reviewable case files."
+        actions={<Button size="sm" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setIsModalOpen(true)}>New case</Button>}
+        meta={
+          <>
+            <Badge variant="ACTIVE" dot label={`${summary.active} active`} />
+            <span className="font-mono text-[10px] text-vig-text-muted">{summary.evidence} evidence files · {summary.events.toLocaleString()} events</span>
+          </>
+        }
+      />
+
+      <Card className="p-3" hover={false}>
+        <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+          <Input icon={<Search className="h-3.5 w-3.5" />} placeholder="Search case name, notes, or keywords…" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
+          <Select value={filterCategory} onChange={(event) => setFilterCategory(event.target.value)}>
+            <option value="ALL">All threat categories</option>
+            {INVESTIGATION_CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
+          </Select>
+          <Select value={filterStatus} onChange={(event) => setFilterStatus(event.target.value)}>
+            <option value="ALL">All statuses</option>
+            <option value="ACTIVE">Active</option>
+            <option value="ARCHIVED">Archived</option>
+            <option value="CLOSED">Closed</option>
+          </Select>
+          <Button variant="ghost" size="sm" onClick={clearFilters} disabled={!filtersActive} className="h-9">Clear</Button>
         </div>
       </Card>
 
-      {/* Investigations Table / List */}
       {loading ? (
-        <LoadingSpinner label="Retrieving investigation registry..." />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <Card key={i} hover={false}>
+              <div className="h-24 flex flex-col gap-3 p-4">
+                <Skeleton className="h-5 w-1/3" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            </Card>
+          ))}
+        </div>
       ) : filteredInvestigations.length === 0 ? (
         <EmptyState
-          icon={<FolderOpen className="w-8 h-8" />}
-          title="No investigations found"
-          description={
-            searchTerm || filterCategory !== 'ALL' || filterStatus !== 'ALL'
-              ? 'No cases match your filter criteria. Try resetting the filters.'
-              : 'There are currently no active forensic cases registered.'
-          }
-          actionLabel="Create First Case"
-          onAction={() => setIsModalOpen(true)}
+          icon={<FolderOpen className="h-6 w-6" />}
+          title={filtersActive ? 'No cases match these filters' : 'No investigations registered'}
+          description={filtersActive ? 'Reset the filters or broaden your search.' : 'Create a case to start collecting evidence and running detections.'}
+          actionLabel={filtersActive ? 'Clear filters' : 'Create first case'}
+          onAction={filtersActive ? clearFilters : () => setIsModalOpen(true)}
         />
       ) : (
-        <Card className="p-0 overflow-hidden">
-          <Table>
+        <Card className="overflow-hidden" hover={false}>
+          <div className="flex items-center justify-between border-b border-vig-border px-4 py-3">
+            <div>
+              <h2 className="text-xs font-semibold text-vig-text-primary">Case registry</h2>
+              <p className="mt-0.5 font-mono text-[9px] uppercase tracking-wider text-vig-text-muted">
+                Showing {filteredInvestigations.length} of {investigations.length}
+              </p>
+            </div>
+            <Badge variant="ARCHIVED" label={`${summary.archived} archived`} size="sm" />
+          </div>
+          <Table className="min-w-[980px]">
             <TableHeader>
               <TableRow>
-                <TableHead>Case Identifier & Description</TableHead>
-                <TableHead>Threat Category</TableHead>
+                <TableHead>Case</TableHead>
+                <TableHead>Threat category</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Evidence Files</TableHead>
+                <TableHead>Evidence</TableHead>
                 <TableHead>Events</TableHead>
                 <TableHead>Created</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredInvestigations.map((inv) => (
-                <TableRow
-                  key={inv.id}
-                  onClick={() => navigate(`/investigations/${inv.id}`)}
-                  className="cursor-pointer group"
-                >
+              {filteredInvestigations.map((investigation) => (
+                <TableRow key={investigation.id} onClick={() => navigate(`/investigations/${investigation.id}`)} className="cursor-pointer">
                   <TableCell>
-                    <div>
-                      <div className="font-semibold text-slate-100 group-hover:text-sky-400 transition-colors flex items-center gap-2">
-                        {inv.name}
-                        <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-sky-400" />
-                      </div>
-                      {inv.description && (
-                        <div className="text-xs text-slate-400 line-clamp-1 mt-0.5 max-w-md">
-                          {inv.description}
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-vig-border bg-vig-bg text-vig-text-muted">
+                        <FolderOpen className="h-3.5 w-3.5" strokeWidth={1.7} />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-vig-text-primary">
+                          <span className="truncate">{investigation.name}</span>
+                          <ArrowRight className="h-3 w-3 shrink-0 text-vig-accent opacity-0 transition-opacity group-hover:opacity-100" />
                         </div>
-                      )}
+                        {investigation.description && <div className="mt-0.5 line-clamp-1 max-w-md text-[10px] text-vig-text-muted">{investigation.description}</div>}
+                      </div>
                     </div>
                   </TableCell>
+                  <TableCell><span className="font-mono text-[10px] text-vig-text-secondary">{investigation.category}</span></TableCell>
+                  <TableCell><Badge variant={investigation.status} label={investigation.status} size="sm" /></TableCell>
                   <TableCell>
-                    <span className="text-xs font-mono text-slate-300">
-                      {inv.category}
-                    </span>
+                    <div className="flex items-center gap-1.5 font-mono text-[10px]"><Database className="h-3 w-3 text-vig-info" />{investigation.evidence_count ?? 0}</div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={inv.status} label={inv.status} size="sm" />
+                    <div className="flex items-center gap-1.5 font-mono text-[10px]"><Clock className="h-3 w-3 text-vig-accent" />{(investigation.event_count ?? 0).toLocaleString()}</div>
                   </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5 font-mono text-xs text-slate-300">
-                      <Database className="w-3.5 h-3.5 text-sky-400" />
-                      <span>{inv.evidence_count ?? 0}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5 font-mono text-xs text-slate-300">
-                      <Clock className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>{inv.event_count ?? 0}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-xs font-mono text-slate-400">
-                      {formatDate(inv.created_at, 'yyyy-MM-dd')}
-                    </span>
-                  </TableCell>
+                  <TableCell><span className="font-mono text-[10px] text-vig-text-muted">{formatDate(investigation.created_at, 'yyyy-MM-dd')}</span></TableCell>
                   <TableCell className="text-right">
-                    <div
-                      className="inline-flex items-center gap-1"
-                      onClick={(e) => e.stopPropagation()}
-                    >
+                    <div className="inline-flex items-center gap-1" onClick={(event) => event.stopPropagation()}>
                       <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDeleteTarget(inv);
-                        }}
-                        title="Delete Investigation"
-                        className="p-1.5 rounded text-slate-400 hover:text-red-400 hover:bg-red-950/40 transition-colors cursor-pointer"
+                        onClick={() => handleToggleArchive(investigation)}
+                        disabled={archivingId === investigation.id}
+                        title={investigation.status === 'ARCHIVED' ? 'Restore investigation' : 'Archive investigation'}
+                        aria-label={investigation.status === 'ARCHIVED' ? `Restore ${investigation.name}` : `Archive ${investigation.name}`}
+                        className="grid h-7 w-7 place-items-center rounded-lg text-vig-text-muted transition-colors hover:bg-vig-surface-alt hover:text-vig-accent disabled:cursor-wait disabled:opacity-40"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        {investigation.status === 'ARCHIVED' ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
+                      </button>
+                      <button
+                        onClick={() => setDeleteTarget(investigation)}
+                        title="Delete investigation"
+                        aria-label={`Delete ${investigation.name}`}
+                        data-testid={`delete-investigation-${investigation.id}`}
+                        className="grid h-7 w-7 place-items-center rounded-lg text-vig-text-muted transition-colors hover:bg-vig-danger/10 hover:text-vig-danger"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </TableCell>
@@ -318,144 +320,74 @@ export const Investigations: React.FC = () => {
         </Card>
       )}
 
-      {/* Demo Attack Scenarios Section */}
-      <div className="pt-4 border-t border-[#1e293b]">
-        <div className="mb-4">
-          <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-sky-400" />
-            BENCHMARK ATTACK SCENARIOS & DATASETS
-          </h2>
-          <p className="text-xs text-slate-400 font-mono mt-0.5">
-            LOAD REALISTIC ATTACK LOGS TO BENCHMARK VIGILANCE DETECTION SPEED AND CORRELATION
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {demoScenarios.map((scenario) => (
-            <Card
-              key={scenario.id}
-              className="flex flex-col justify-between hover:border-sky-500/50 transition-colors"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <Badge variant="INFO" size="sm" label={scenario.difficulty} />
-                  <span className="text-[11px] font-mono text-slate-400">
-                    {scenario.file_count} {scenario.file_count === 1 ? 'file' : 'files'}
-                  </span>
-                </div>
-                <h3 className="font-semibold text-slate-100 text-sm mb-1.5">
-                  {scenario.name}
-                </h3>
-                <p className="text-xs text-slate-400 leading-relaxed mb-4">
-                  {scenario.description}
-                </p>
-              </div>
-
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-center"
-                loading={loadingScenario === scenario.id || loadingScenario === scenario.name}
-                icon={<PlayCircle className="w-4 h-4" />}
-                onClick={() => handleLoadDemo(scenario.id || scenario.name)}
-              >
-                Load Scenario Dataset
-              </Button>
-            </Card>
-          ))}
-        </div>
-      </div>
-
-      {/* New Investigation Modal */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="Initialize New Forensic Investigation"
-      >
-        <form onSubmit={handleCreate} className="space-y-4">
-          <Input
-            label="Investigation Name"
-            placeholder="e.g., CASE-2026-004-APT29-EXFIL"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            autoFocus
-          />
-
-          <Select
-            label="Threat Category"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            options={INVESTIGATION_CATEGORIES.map((cat) => ({
-              value: cat,
-              label: cat,
-            }))}
-          />
-
-          <div className="w-full space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-              Case Brief / Description
-            </label>
-            <textarea
-              rows={3}
-              className="w-full bg-[#0d1117] border border-[#1e293b] text-slate-200 placeholder-slate-500 rounded-md p-2.5 text-sm focus:outline-none focus:border-sky-500 font-sans"
-              placeholder="Specify initial infection vector, compromised assets, hostnames..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
+      <section className="border-t border-vig-border pt-6">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <div className="mono-label">Benchmark data</div>
+            <h2 className="mt-1 flex items-center gap-2 text-base font-semibold text-vig-text-primary">
+              <ShieldCheck className="h-4 w-4 text-vig-accent" />
+              Demo scenarios
+            </h2>
+            <p className="mt-1 max-w-2xl text-xs text-vig-text-muted">Load synthetic attack logs to demonstrate ingestion, timeline reconstruction, and chain detection.</p>
           </div>
+          {demoScenarios.length > 0 && <Badge variant="INFO" label={`${demoScenarios.length} scenarios`} size="sm" />}
+        </div>
+        {demoScenarios.length === 0 ? (
+          <Notice tone="info" title="No demo scenarios exposed">The scenario endpoint returned no datasets. Ingest your own logs or check the backend configuration.</Notice>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {demoScenarios.map((scenario) => (
+              <Card key={scenario.id} className="flex flex-col p-4" hover>
+                <div className="flex items-start justify-between gap-2">
+                  <Badge variant="INFO" size="sm" label={scenario.difficulty} />
+                  <span className="font-mono text-[9px] uppercase tracking-wider text-vig-text-muted">{scenario.file_count} {scenario.file_count === 1 ? 'file' : 'files'}</span>
+                </div>
+                <h3 className="mt-3 text-sm font-semibold text-vig-text-primary">{scenario.name}</h3>
+                <p className="mt-1.5 flex-1 text-xs leading-relaxed text-vig-text-muted">{scenario.description}</p>
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {scenario.source_types.slice(0, 4).map((source) => (
+                    <span key={source} className="rounded-md border border-vig-border bg-vig-bg/60 px-1.5 py-0.5 font-mono text-[9px] text-vig-text-muted">{source}</span>
+                  ))}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-4 w-full"
+                  loading={loadingScenario === scenario.id || loadingScenario === scenario.name}
+                  icon={<PlayCircle className="h-3.5 w-3.5" />}
+                  onClick={() => handleLoadDemo(scenario.id || scenario.name)}
+                >
+                  Load scenario
+                </Button>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
 
-          <div className="flex justify-end gap-3 pt-3 border-t border-[#1e293b]">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setIsModalOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" loading={submitting}>
-              Create Investigation
-            </Button>
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Initialize new forensic investigation" description="A case defines the boundary for evidence, detections, reports, and analyst collaboration.">
+        <form onSubmit={handleCreate} className="space-y-4">
+          <Input label="Investigation name" placeholder="e.g. CASE-2026-004-APT29-EXFIL" value={name} onChange={(event) => setName(event.target.value)} required autoFocus />
+          <Select label="Threat category" value={category} onChange={(event) => setCategory(event.target.value)} options={INVESTIGATION_CATEGORIES.map((item) => ({ value: item, label: item }))} />
+          <Textarea label="Case brief" rows={3} placeholder="Specify the initial infection vector, compromised assets, hostnames…" value={description} onChange={(event) => setDescription(event.target.value)} />
+          <div className="flex justify-end gap-2 border-t border-vig-border pt-4">
+            <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={submitting}>Create investigation</Button>
           </div>
         </form>
       </Modal>
 
-      {/* Delete Confirmation Modal */}
-      <Modal
-        isOpen={!!deleteTarget}
-        onClose={() => setDeleteTarget(null)}
-        title="Confirm Investigation Deletion"
-      >
+      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete investigation" description="This permanently removes the case and all associated artifacts.">
         <div className="space-y-4">
-          <p className="text-sm text-slate-300">
-            Are you sure you want to delete investigation{' '}
-            <strong className="text-white font-mono">
-              {deleteTarget?.name}
-            </strong>
-            ? All associated evidence baselines, normalized event logs, and correlation alerts
-            will be permanently removed.
-          </p>
-
-          <div className="p-3 rounded bg-red-950/30 border border-red-800/40 text-xs text-red-300 font-mono">
-            WARNING: This action cannot be undone. Cryptographic baselines will be purged.
+          <Notice tone="danger" title="This action cannot be undone">
+            <span className="font-mono text-vig-text-primary">{deleteTarget?.name}</span> will be deleted along with evidence baselines, normalized events, alerts, and collaboration metadata.
+          </Notice>
+          <div className="rounded-lg border border-vig-danger/25 bg-vig-danger/[0.04] p-3 font-mono text-[10px] leading-relaxed text-vig-danger">
+            Cryptographic baselines and case-scoped records will be purged.
           </div>
-
-          <div className="flex justify-end gap-3 pt-3 border-t border-[#1e293b]">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setDeleteTarget(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="danger"
-              loading={isDeleting}
-              onClick={handleDelete}
-            >
-              Delete Case Permanently
-            </Button>
+          <div className="flex justify-end gap-2 border-t border-vig-border pt-4">
+            <Button type="button" variant="secondary" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button type="button" variant="danger" loading={isDeleting} onClick={handleDelete}>Delete case permanently</Button>
           </div>
         </div>
       </Modal>

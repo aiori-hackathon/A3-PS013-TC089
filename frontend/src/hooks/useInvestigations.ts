@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { investigationsApi } from '../services/api';
 import type { Investigation } from '../types';
 import { STORAGE_KEYS } from '../utils/constants';
@@ -10,10 +10,13 @@ export function useInvestigations() {
   });
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const hasLoadedRef = useRef(false);
 
   const fetchInvestigations = useCallback(async () => {
     try {
-      setLoading(true);
+      if (!hasLoadedRef.current) {
+        setLoading(true);
+      }
       setError(null);
       const res = await investigationsApi.list();
       const list = Array.isArray(res.data) ? res.data : [];
@@ -33,6 +36,7 @@ export function useInvestigations() {
       const msg = err instanceof Error ? err.message : 'Failed to fetch investigations';
       setError(msg);
     } finally {
+      hasLoadedRef.current = true;
       setLoading(false);
     }
   }, []);

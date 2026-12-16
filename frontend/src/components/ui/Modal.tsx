@@ -1,11 +1,14 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
+  description?: string;
   children: React.ReactNode;
+  footer?: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl';
 }
 
@@ -13,19 +16,21 @@ export const Modal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
   title,
+  description,
   children,
+  footer,
   maxWidth = 'md',
 }) => {
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
     };
     if (isOpen) {
       document.body.style.overflow = 'hidden';
       window.addEventListener('keydown', handleKeyDown);
     }
     return () => {
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);
@@ -33,39 +38,41 @@ export const Modal: React.FC<ModalProps> = ({
   if (!isOpen) return null;
 
   const maxWidthClass = {
-    sm: 'max-w-sm',
-    md: 'max-w-md',
-    lg: 'max-w-lg',
-    xl: 'max-w-xl',
-    '2xl': 'max-w-2xl',
-    '4xl': 'max-w-4xl',
+    sm: 'sm:max-w-sm',
+    md: 'sm:max-w-md',
+    lg: 'sm:max-w-lg',
+    xl: 'sm:max-w-xl',
+    '2xl': 'sm:max-w-2xl',
+    '4xl': 'sm:max-w-4xl',
   }[maxWidth];
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-6">
+      <div className="fixed inset-0 bg-black/75 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
       <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-xs transition-opacity"
-        onClick={onClose}
-      />
-
-      {/* Dialog container */}
-      <div
-        className={`relative w-full ${maxWidthClass} bg-[#111827] border border-[#1e293b] rounded-lg shadow-2xl z-10 overflow-hidden transform transition-all`}
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={`animate-scale-in relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-vig-border bg-vig-surface shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] sm:rounded-xl ${maxWidthClass}`}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#1e293b] bg-[#0d1117]/60">
-          <h3 className="text-base font-semibold text-slate-100">{title}</h3>
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-vig-border px-4 py-4 sm:px-5">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-vig-text-primary">{title}</h3>
+            {description && <p className="mt-1 text-xs leading-relaxed text-vig-text-muted">{description}</p>}
+          </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-200 transition-colors rounded p-1 hover:bg-[#1a2235]"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-vig-text-muted transition-colors hover:bg-vig-surface-alt hover:text-vig-text-primary"
             title="Close"
+            aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="p-6 max-h-[80vh] overflow-y-auto">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">{children}</div>
+        {footer && <div className="shrink-0 border-t border-vig-border bg-vig-bg/40 px-4 py-3 sm:px-5">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
