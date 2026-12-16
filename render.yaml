@@ -25,8 +25,10 @@ services:
     buildCommand: pip install -r log-generator/backend/requirements.txt
     startCommand: cd log-generator/backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
       - key: VIGILANCE_API_BASE
-        value: https://vigilance.onrender.com/api
+        value: https://vigilance-txf3.onrender.com/api
 
   - type: web
     name: vigilance-generator-frontend
@@ -35,9 +37,9 @@ services:
     staticPublishPath: log-generator/frontend/dist
     envVars:
       - key: VITE_GENERATOR_API
-        value: https://vigilance-generator-api.onrender.com/api
+        value: https://vigilance-generator-api-txf3.onrender.com/api
       - key: VITE_VIGILANCE_WEB
-        value: https://vigilance.onrender.com
+        value: https://vigilance-txf3.onrender.com
     routes:
       - type: rewrite
         source: /*
