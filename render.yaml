@@ -31,7 +31,6 @@ services:
   - type: web
     name: vigilance-generator-frontend
     runtime: static
-    plan: free
     buildCommand: cd log-generator/frontend && npm install && npm run build
     staticPublishPath: log-generator/frontend/dist
     envVars:
